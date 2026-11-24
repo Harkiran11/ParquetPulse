@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.env
+.env.*
+
+# Testing / tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.cover
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+
+# Project outputs
+data/
+out/
+*.duckdb
+*.duckdb.wal
+
+# Web
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Bench artifacts (keep sample report)
+benchmarks/results/*.tmp
