@@ -161,8 +161,10 @@ def register_events_view(
 ) -> None:
     path = Path(data_path)
     if path.is_dir():
-        glob = str(path / "events" / "**" / "*.parquet")
-        if not any(path.glob("events/**/*.parquet")):
+        events_glob = str(path / "events" / "**" / "*.parquet")
+        if any(path.glob("events/**/*.parquet")):
+            glob = events_glob
+        else:
             glob = str(path / "**" / "*.parquet")
     else:
         glob = str(path)
@@ -170,7 +172,7 @@ def register_events_view(
     con.execute(
         f"""
         CREATE OR REPLACE VIEW {view_name} AS
-        SELECT * FROM read_parquet(?, hive_partitioning=true, union_by_name=true)
+        SELECT * FROM read_parquet(?, hive_partitioning=false, union_by_name=true)
         """,
         [glob],
     )
