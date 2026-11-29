@@ -3,20 +3,13 @@ import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import Any, Iterator
 
 import pyarrow.parquet as pq
 
+from parquetpulse.dead_letter import DeadLetter, append_dead_letters
 from parquetpulse.schema import EventRecord, detect_drift
 from parquetpulse.storage import WriteResult, write_partitioned_parquet
-
-
-@dataclass
-class DeadLetter:
-    source: str
-    line_number: int | None
-    error: str
-    record: dict[str, Any] | None
 
 
 @dataclass
@@ -26,6 +19,7 @@ class IngestResult:
     records_normalized: int = 0
     records_written: int = 0
     dead_letters: list[DeadLetter] = field(default_factory=list)
+    dead_letter_path: Path | None = None
     write_result: WriteResult | None = None
     drift_columns_added: list[str] = field(default_factory=list)
     drift_columns_missing: list[str] = field(default_factory=list)
@@ -79,6 +73,7 @@ def ingest_path(
             else Path(out_dir) / "_dead_letter" / "dead_letter.jsonl"
         )
         append_dead_letters(result.dead_letters, dlq_path)
+        result.dead_letter_path = dlq_path
 
     return result
 
@@ -363,17 +358,3 @@ def _safe_record(raw: Any) -> dict[str, Any] | None:
                 safe[str(k)] = str(v)
         return safe
     return None
-
-
-def append_dead_letters(dead_letters: Iterable[DeadLetter], path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
-        for item in dead_letters:
-            payload = {
-                "source": item.source,
-                "line_number": item.line_number,
-                "error": item.error,
-                "record": item.record,
-                "ts": datetime.now(UTC).isoformat(),
-            }
-            f.write(json.dumps(payload, default=str) + "\n")
