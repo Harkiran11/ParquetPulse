@@ -21,8 +21,8 @@ def dataset_summary(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
             COUNT(*) AS event_count,
             COUNT(DISTINCT run_id) AS run_count,
             COUNT(DISTINCT event_name) AS event_name_count,
-            MIN(ts_start) AS min_ts,
-            MAX(ts_end) AS max_ts,
+            CAST(MIN(ts_start) AS VARCHAR) AS min_ts,
+            CAST(MAX(ts_end) AS VARCHAR) AS max_ts,
             SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS error_count
         FROM events
         """,
@@ -66,8 +66,8 @@ def run_summary(con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
             ROUND(quantile_cont(duration_ms, 0.50), 3) AS p50_ms,
             ROUND(quantile_cont(duration_ms, 0.95), 3) AS p95_ms,
             ROUND(quantile_cont(duration_ms, 0.99), 3) AS p99_ms,
-            MIN(ts_start) AS min_ts,
-            MAX(ts_end) AS max_ts
+            CAST(MIN(ts_start) AS VARCHAR) AS min_ts,
+            CAST(MAX(ts_end) AS VARCHAR) AS max_ts
         FROM events
         GROUP BY run_id
         ORDER BY run_id
@@ -99,8 +99,8 @@ def error_breakdown(con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
         SELECT
             COALESCE(error_code, 'UNKNOWN') AS error_code,
             COUNT(*) AS count,
-            MIN(ts_start) AS first_seen,
-            MAX(ts_start) AS last_seen
+            CAST(MIN(ts_start) AS VARCHAR) AS first_seen,
+            CAST(MAX(ts_start) AS VARCHAR) AS last_seen
         FROM events
         WHERE status = 'error'
         GROUP BY 1

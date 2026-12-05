@@ -274,9 +274,9 @@ def find_host_device_stalls(
             run_id,
             actor,
             event_name,
-            ts_start,
-            ts_end,
-            prev_end,
+            CAST(ts_start AS VARCHAR) AS ts_start,
+            CAST(ts_end AS VARCHAR) AS ts_end,
+            CAST(prev_end AS VARCHAR) AS prev_end,
             date_diff('millisecond', prev_end, ts_start) AS gap_ms
         FROM ordered
         WHERE prev_end IS NOT NULL

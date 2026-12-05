@@ -169,12 +169,12 @@ def register_events_view(
     else:
         glob = str(path)
 
+    safe_glob = glob.replace("'", "''")
     con.execute(
         f"""
         CREATE OR REPLACE VIEW {view_name} AS
-        SELECT * FROM read_parquet(?, hive_partitioning=false, union_by_name=true)
-        """,
-        [glob],
+        SELECT * FROM read_parquet('{safe_glob}', hive_partitioning=false, union_by_name=true)
+        """
     )
 
 
