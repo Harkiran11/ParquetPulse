@@ -202,6 +202,8 @@ def detect_drift(
 
     for record in records:
         for key, value in record.items():
+            if str(key).startswith("__"):
+                continue
             observed.add(key)
             observed_types.setdefault(key, set()).add(infer_logical_type(value))
 
