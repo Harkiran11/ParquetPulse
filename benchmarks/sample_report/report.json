@@ -1,0 +1,293 @@
+{
+  "label": "ParquetPulse Sample Report",
+  "dataset": "benchmarks/demo_data/candidate",
+  "summary": {
+    "event_count": 3000,
+    "run_count": 1,
+    "event_name_count": 4,
+    "error_count": 65,
+    "min_ts": "2026-11-20 05:00:00-05",
+    "max_ts": "2026-11-20 05:01:01.91303-05"
+  },
+  "runs": [
+    {
+      "run_id": "run_candidate",
+      "event_count": 3000,
+      "error_count": 65,
+      "p50_ms": 70.183,
+      "p95_ms": 115.583,
+      "p99_ms": 2009.075,
+      "min_ts": "2026-11-20 05:00:00-05",
+      "max_ts": "2026-11-20 05:01:01.91303-05"
+    }
+  ],
+  "latency_quantiles": [
+    {
+      "group_key": "extract_step",
+      "event_count": 750,
+      "avg_ms": 201.383,
+      "p50_ms": 71.852,
+      "p95_ms": 119.902,
+      "p99_ms": 3624.121,
+      "max_ms": 3973.58
+    },
+    {
+      "group_key": "load_step",
+      "event_count": 750,
+      "avg_ms": 69.488,
+      "p50_ms": 69.227,
+      "p95_ms": 114.299,
+      "p99_ms": 119.061,
+      "max_ms": 119.875
+    },
+    {
+      "group_key": "transform_step",
+      "event_count": 750,
+      "avg_ms": 70.099,
+      "p50_ms": 71.183,
+      "p95_ms": 113.997,
+      "p99_ms": 118.791,
+      "max_ms": 119.978
+    },
+    {
+      "group_key": "validate_step",
+      "event_count": 750,
+      "avg_ms": 69.985,
+      "p50_ms": 68.371,
+      "p95_ms": 114.443,
+      "p99_ms": 118.6,
+      "max_ms": 119.526
+    }
+  ],
+  "partition_skew": [
+    {
+      "run_id": "run_candidate",
+      "event_date": "2026-11-20",
+      "row_count": 3000,
+      "distinct_events": 4,
+      "mb_out": 94.999
+    }
+  ],
+  "findings": [
+    {
+      "kind": "latency_outlier",
+      "severity": "error",
+      "message": "event_name 'extract_step' has heavy-tail latency: p50=71.852ms p99=3624.121ms ratio=50.44 (n=750)",
+      "subject": "extract_step",
+      "details": {
+        "group_by": "event_name",
+        "group_key": "extract_step",
+        "event_count": 750,
+        "p50_ms": 71.852,
+        "p95_ms": 119.902,
+        "p99_ms": 3624.121,
+        "max_ms": 3973.58,
+        "p99_p50_ratio": 50.439
+      }
+    },
+    {
+      "kind": "error_hotspot",
+      "severity": "error",
+      "message": "Error code PIPELINE_ERROR occurred 65 time(s)",
+      "subject": "PIPELINE_ERROR",
+      "details": {
+        "error_code": "PIPELINE_ERROR",
+        "count": 65,
+        "first_seen": "2026-11-20 05:00:02.724-05",
+        "last_seen": "2026-11-20 05:00:59.783-05"
+      }
+    },
+    {
+      "kind": "small_files",
+      "severity": "warning",
+      "message": "1/1 parquet files are below 8 MB (avg 0.08 MB).",
+      "subject": "benchmarks/demo_data/candidate",
+      "details": {
+        "file_count": 1,
+        "total_rows": 3000,
+        "total_bytes": 87937,
+        "total_mb": 0.084,
+        "avg_file_mb": 0.084,
+        "total_row_groups": 1,
+        "small_file_count": 1,
+        "tiny_row_group_count": 1,
+        "large_row_group_count": 0,
+        "small_file_threshold_mb": 8.0,
+        "target_min_mb": 128.0,
+        "files": [
+          {
+            "path": "benchmarks/demo_data/candidate/events/run_id=run_candidate/event_date=2026-11-20/part-0000.parquet",
+            "size_bytes": 87937,
+            "size_mb": 0.084,
+            "rows": 3000,
+            "row_groups": 1,
+            "row_group_size_mb": [
+              0.243
+            ],
+            "created_by": "parquet-cpp-arrow version 19.0.1",
+            "format_version": "2.6"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "tiny_row_groups",
+      "severity": "warning",
+      "message": "1 row group(s) are very small; this can hurt scan efficiency.",
+      "subject": "benchmarks/demo_data/candidate",
+      "details": {
+        "tiny_row_group_count": 1,
+        "file_count": 1
+      }
+    }
+  ],
+  "files": {
+    "file_count": 1,
+    "total_rows": 3000,
+    "total_size_mb": 0.0839,
+    "codecs": [
+      "ZSTD"
+    ],
+    "files": [
+      {
+        "path": "benchmarks/demo_data/candidate/events/run_id=run_candidate/event_date=2026-11-20/part-0000.parquet",
+        "size_mb": 0.0839,
+        "rows": 3000,
+        "row_groups": 1,
+        "codecs": [
+          "ZSTD"
+        ]
+      }
+    ]
+  },
+  "diff": {
+    "baseline_path": "benchmarks/demo_data/baseline",
+    "candidate_path": "benchmarks/demo_data/candidate",
+    "has_regressions": true,
+    "regressions": [
+      {
+        "metric": "p99_ms",
+        "subject": "overall",
+        "baseline": 119.332,
+        "candidate": 2009.075,
+        "delta_pct": 1583.601,
+        "threshold_pct": 20.0,
+        "message": "p99_ms regressed from 119.332 to 2009.075 (+1583.60%)"
+      },
+      {
+        "metric": "error_count",
+        "subject": "overall",
+        "baseline": 22.0,
+        "candidate": 65.0,
+        "delta_pct": 195.455,
+        "threshold_pct": 0.0,
+        "message": "error_count increased from 22 to 65 (+195.46%)"
+      }
+    ],
+    "metrics": {
+      "baseline": {
+        "latency": {
+          "event_count": 3000,
+          "error_count": 22,
+          "p95_ms": 115.232,
+          "p99_ms": 119.332,
+          "runs": [
+            {
+              "run_id": "run_baseline",
+              "event_count": 3000,
+              "error_count": 22,
+              "p50_ms": 69.527,
+              "p95_ms": 115.232,
+              "p99_ms": 119.332,
+              "min_ts": "2026-11-20 05:00:00.001-05",
+              "max_ts": "2026-11-20 05:01:00.103784-05"
+            }
+          ]
+        },
+        "files": {
+          "file_count": 1,
+          "total_rows": 3000,
+          "total_bytes": 87679,
+          "total_mb": 0.084,
+          "avg_file_mb": 0.084,
+          "total_row_groups": 1,
+          "small_file_count": 1,
+          "tiny_row_group_count": 1,
+          "large_row_group_count": 0,
+          "small_file_threshold_mb": 8.0,
+          "target_min_mb": 128.0,
+          "files": [
+            {
+              "path": "benchmarks/demo_data/baseline/events/run_id=run_baseline/event_date=2026-11-20/part-0000.parquet",
+              "size_bytes": 87679,
+              "size_mb": 0.084,
+              "rows": 3000,
+              "row_groups": 1,
+              "row_group_size_mb": [
+                0.24
+              ],
+              "created_by": "parquet-cpp-arrow version 19.0.1",
+              "format_version": "2.6"
+            }
+          ]
+        }
+      },
+      "candidate": {
+        "latency": {
+          "event_count": 3000,
+          "error_count": 65,
+          "p95_ms": 115.583,
+          "p99_ms": 2009.075,
+          "runs": [
+            {
+              "run_id": "run_candidate",
+              "event_count": 3000,
+              "error_count": 65,
+              "p50_ms": 70.183,
+              "p95_ms": 115.583,
+              "p99_ms": 2009.075,
+              "min_ts": "2026-11-20 05:00:00-05",
+              "max_ts": "2026-11-20 05:01:01.91303-05"
+            }
+          ]
+        },
+        "files": {
+          "file_count": 1,
+          "total_rows": 3000,
+          "total_bytes": 87937,
+          "total_mb": 0.084,
+          "avg_file_mb": 0.084,
+          "total_row_groups": 1,
+          "small_file_count": 1,
+          "tiny_row_group_count": 1,
+          "large_row_group_count": 0,
+          "small_file_threshold_mb": 8.0,
+          "target_min_mb": 128.0,
+          "files": [
+            {
+              "path": "benchmarks/demo_data/candidate/events/run_id=run_candidate/event_date=2026-11-20/part-0000.parquet",
+              "size_bytes": 87937,
+              "size_mb": 0.084,
+              "rows": 3000,
+              "row_groups": 1,
+              "row_group_size_mb": [
+                0.243
+              ],
+              "created_by": "parquet-cpp-arrow version 19.0.1",
+              "format_version": "2.6"
+            }
+          ]
+        }
+      },
+      "thresholds": {
+        "p99_pct": 20.0,
+        "p95_pct": 20.0,
+        "error_count_pct": 0.0,
+        "total_rows_pct": -5.0,
+        "file_count_pct": 25.0,
+        "small_file_count_pct": 0.0,
+        "total_size_pct": 25.0
+      }
+    }
+  }
+}

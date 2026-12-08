@@ -39,3 +39,5 @@ web/.vite/
 
 # Bench artifacts (keep sample report)
 benchmarks/results/*.tmp
+benchmarks/demo_data/
+
