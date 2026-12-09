@@ -43,12 +43,15 @@ def ingest_path(
     result.drift_columns_added = drift.added_columns
     result.drift_columns_missing = drift.missing_columns
 
-    normalized: list[EventRecord] = []
+    normalized_by_key: dict[tuple[str, str], EventRecord] = {}
+    normalized_order: list[tuple[str, str]] = []
     for i, raw in enumerate(raw_records, start=1):
         try:
-            normalized.append(
-                normalize_record(raw, run_id=run_id, source=source or path.name, index=i)
-            )
+            record = normalize_record(raw, run_id=run_id, source=source or path.name, index=i)
+            key = (record.run_id, record.event_id)
+            if key not in normalized_by_key:
+                normalized_order.append(key)
+            normalized_by_key[key] = record
             result.records_normalized += 1
         except Exception as exc:  # noqa: BLE001
             result.dead_letters.append(
@@ -59,6 +62,8 @@ def ingest_path(
                     record=_safe_record(raw),
                 )
             )
+
+    normalized = [normalized_by_key[k] for k in normalized_order]
 
     if normalized:
         result.write_result = write_partitioned_parquet(
