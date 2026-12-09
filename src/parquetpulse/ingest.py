@@ -65,6 +65,10 @@ def ingest_path(
 
     normalized = [normalized_by_key[k] for k in normalized_order]
 
+    del normalized_by_key
+    del normalized_order
+    del raw_records
+
     if normalized:
         result.write_result = write_partitioned_parquet(
             normalized, out_dir, compression=compression
