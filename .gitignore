@@ -38,6 +38,10 @@ web/dist/
 web/.vite/
 
 # Bench artifacts (keep sample report)
-benchmarks/results/*.tmp
+benchmarks/results/
 benchmarks/demo_data/
+benchmarks/fixtures/events_100k.ndjson
+benchmarks/fixtures/events_1m.ndjson
+benchmarks/fixtures/events_5m.ndjson
+
 
