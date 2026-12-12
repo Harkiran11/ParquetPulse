@@ -386,7 +386,9 @@ export function App() {
         <div>
           Built by ParquetPulse. Export with <code>parquetpulse export-report &lt;dataset&gt; --out web/public/report.json</code>.
         </div>
-        <div>Static artifact. No backend. No lock-in.</div>
+        <div>
+          Static artifact. No backend. No lock-in.{summary.min_ts ? ` Window: ${String(summary.min_ts).slice(0, 19)}Z` : ""}
+        </div>
       </footer>
     </div>
   )
