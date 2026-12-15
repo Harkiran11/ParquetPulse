@@ -3,12 +3,11 @@ from typing import Any
 
 import duckdb
 
-from parquetpulse.storage import query_parquet, register_events_view
+from parquetpulse.storage import connect_duckdb, query_parquet, register_events_view
 
 
 def open_events(data_path: str | Path, *, database: str | None = None) -> duckdb.DuckDBPyConnection:
-    con = duckdb.connect(database=database or ":memory:")
-    con.execute("PRAGMA threads=4")
+    con = connect_duckdb(database=database)
     register_events_view(con, data_path, view_name="events")
     return con
 

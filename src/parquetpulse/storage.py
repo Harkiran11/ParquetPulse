@@ -150,6 +150,7 @@ def connect_duckdb(database: str | None = None) -> duckdb.DuckDBPyConnection:
     """Create a DuckDB connection. Use None for in-memory analysis."""
     con = duckdb.connect(database=database or ":memory:")
     con.execute("PRAGMA threads=4")
+    con.execute("SET TimeZone='UTC'")
     return con
 
 
@@ -161,19 +162,53 @@ def register_events_view(
 ) -> None:
     path = Path(data_path)
     if path.is_dir():
-        events_glob = str(path / "events" / "**" / "*.parquet")
-        if any(path.glob("events/**/*.parquet")):
-            glob = events_glob
-        else:
-            glob = str(path / "**" / "*.parquet")
+        candidates = sorted(path.glob("events/**/*.parquet"))
+        if not candidates:
+            candidates = sorted(path.glob("**/*.parquet"))
+        matches = candidates
     else:
-        glob = str(path)
+        matches = [path] if path.exists() else []
 
-    safe_glob = glob.replace("'", "''")
+    if not matches:
+        con.execute(
+            f"""
+            CREATE OR REPLACE VIEW {view_name} AS
+            SELECT
+                CAST(NULL AS VARCHAR) AS run_id,
+                CAST(NULL AS VARCHAR) AS event_id,
+                CAST(NULL AS VARCHAR) AS parent_id,
+                CAST(NULL AS VARCHAR) AS event_name,
+                CAST(NULL AS VARCHAR) AS stage,
+                CAST(NULL AS VARCHAR) AS status,
+                CAST(NULL AS TIMESTAMP WITH TIME ZONE) AS ts_start,
+                CAST(NULL AS TIMESTAMP WITH TIME ZONE) AS ts_end,
+                CAST(NULL AS DOUBLE) AS duration_ms,
+                CAST(NULL AS BIGINT) AS rows_in,
+                CAST(NULL AS BIGINT) AS rows_out,
+                CAST(NULL AS BIGINT) AS bytes_in,
+                CAST(NULL AS BIGINT) AS bytes_out,
+                CAST(NULL AS VARCHAR) AS error_code,
+                CAST(NULL AS VARCHAR) AS error_message,
+                CAST(NULL AS VARCHAR) AS host,
+                CAST(NULL AS VARCHAR) AS device,
+                CAST(NULL AS VARCHAR) AS source,
+                CAST(NULL AS VARCHAR) AS event_date
+            WHERE FALSE
+            """
+        )
+        return
+
+    if path.is_dir() and len(matches) > 200:
+        glob = "'" + str(path / "events" / "**" / "*.parquet").replace("'", "''") + "'"
+        source_expr = glob
+    else:
+        glob = ",".join("'" + str(p).replace("'", "''") + "'" for p in matches)
+        source_expr = f"[{glob}]"
+
     con.execute(
         f"""
         CREATE OR REPLACE VIEW {view_name} AS
-        SELECT * FROM read_parquet('{safe_glob}', hive_partitioning=false, union_by_name=true)
+        SELECT * FROM read_parquet({source_expr}, hive_partitioning=false, union_by_name=true)
         """
     )
 
