@@ -1,8 +1,8 @@
 import argparse
+import contextlib
 import json
 import os
 import platform
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -33,10 +33,8 @@ def run_case(input_path: Path, out_dir: Path, label: str) -> dict[str, object]:
             if p.is_file():
                 p.unlink()
             elif p.is_dir():
-                try:
+                with contextlib.suppress(OSError):
                     p.rmdir()
-                except OSError:
-                    pass
 
     t0 = time.perf_counter()
     rss_before = _rss_mb()

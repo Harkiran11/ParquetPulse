@@ -1,11 +1,11 @@
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-class EventStatus(str, Enum):
+class EventStatus(StrEnum):
     OK = "ok"
     ERROR = "error"
     SKIPPED = "skipped"
@@ -271,12 +271,8 @@ def detect_drift(
 
 
 def _types_compatible(expected: str, actual: str) -> bool:
-    if expected == actual:
-        return True
-
-    if expected == "float" and actual == "int":
-        return True
-
-    if expected == "datetime" and actual == "string":
-        return True
-    return False
+    return (
+        expected == actual
+        or (expected == "float" and actual == "int")
+        or (expected == "datetime" and actual == "string")
+    )

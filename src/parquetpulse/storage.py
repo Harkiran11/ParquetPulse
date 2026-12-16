@@ -53,7 +53,7 @@ def records_to_table(records: list[EventRecord]) -> pa.Table:
         data = record.model_dump(mode="python")
         for col in CANONICAL_COLUMNS:
             value = data.get(col)
-            if col == "status" and hasattr(value, "value"):
+            if col == "status" and value is not None and hasattr(value, "value"):
                 value = value.value
             rows[col].append(value)
         rows["event_date"].append(record.partition_date())

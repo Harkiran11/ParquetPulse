@@ -1,6 +1,7 @@
-from datetime import UTC, datetime
+from datetime import UTC
 
 import pytest
+from pydantic import ValidationError
 
 from parquetpulse.schema import EventRecord, detect_drift
 
@@ -24,7 +25,7 @@ def test_event_record_normalizes_timestamps_and_status() -> None:
 
 
 def test_event_record_rejects_negative_duration() -> None:
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         EventRecord(
             run_id="run_1",
             event_id="evt_1",
@@ -35,7 +36,7 @@ def test_event_record_rejects_negative_duration() -> None:
 
 
 def test_event_record_rejects_end_before_start() -> None:
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         EventRecord(
             run_id="run_1",
             event_id="evt_1",

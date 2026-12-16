@@ -50,7 +50,8 @@ src = ["src", "tests", "benchmarks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
-ignore = ["E501"]
+# B008: Typer uses function calls in parameter defaults by design.
+ignore = ["E501", "B008"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -64,5 +65,5 @@ mypy_path = "src"
 packages = ["parquetpulse"]
 
 [[tool.mypy.overrides]]
-module = ["duckdb", "pyarrow", "pyarrow.parquet", "pyarrow.dataset"]
+module = ["duckdb", "pyarrow", "pyarrow.parquet"]
 ignore_missing_imports = true

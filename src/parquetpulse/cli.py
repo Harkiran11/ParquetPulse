@@ -17,7 +17,6 @@ from parquetpulse.diff import diff_runs
 from parquetpulse.ingest import ingest_path
 from parquetpulse.inspect import inspect_dataset
 from parquetpulse.queries import latency_quantiles, open_events, partition_skew, run_summary
-from parquetpulse.schema import detect_drift
 
 app = typer.Typer(
     name="parquetpulse",
@@ -96,7 +95,7 @@ def audit(
     findings.extend(find_small_file_issues(data_path))
     file_report = inspect_parquet_files(data_path)
 
-    report = {
+    report: dict[str, Any] = {
         "summary": summary,
         "latency_quantiles": quantiles,
         "partition_skew": skew_rows,
