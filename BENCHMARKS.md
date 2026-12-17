@@ -36,6 +36,19 @@ Reproducible local benchmarks for ParquetPulse ingest + Parquet compaction.
 | ZSTD | 1.37 s | 2.51 MB | Best size in this run, similar speed |
 | Gzip | 1.50 s | 2.65 MB | Smaller than Snappy, slower than ZSTD |
 
+## Predicate pushdown / row-group pruning proof
+
+`benchmarks/pushdown_proof.py` writes a Parquet file sorted by `duration_ms` in 10,000-row row groups
+and compares a selective range predicate against a full scan. DuckDB uses min/max row-group statistics
+to prune irrelevant row groups.
+
+| Query | Predicate | Row groups scanned | Row groups skipped | Wall time |
+|---|---|---:|---:|---:|
+| Selective | `duration_ms >= 120000 AND duration_ms < 120100` | 1 / 20 | 19 / 20 | 0.64 ms |
+| Full scan | `duration_ms >= 0` | 20 / 20 | 0 / 20 | 0.82 ms |
+
+Run it with `PYTHONPATH=src python benchmarks/pushdown_proof.py`.
+
 ## Reproduce
 
 ```bash
