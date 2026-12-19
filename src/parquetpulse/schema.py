@@ -32,6 +32,12 @@ class EventRecord(BaseModel):
     host: str | None = None
     device: str | None = None
     source: str = Field(default="unknown", min_length=1)
+    track: str | None = None
+    kernel_category: str | None = None
+    flops: float | None = Field(default=None, ge=0)
+    bytes_moved: int | None = Field(default=None, ge=0)
+    copy_bytes: int | None = Field(default=None, ge=0)
+    copy_direction: str | None = None
 
     @field_validator("ts_start", "ts_end", mode="before")
     @classmethod
@@ -141,6 +147,12 @@ CANONICAL_COLUMNS: list[str] = [
     "host",
     "device",
     "source",
+    "track",
+    "kernel_category",
+    "flops",
+    "bytes_moved",
+    "copy_bytes",
+    "copy_direction",
 ]
 
 CANONICAL_TYPES: dict[str, str] = {
@@ -162,6 +174,12 @@ CANONICAL_TYPES: dict[str, str] = {
     "host": "string",
     "device": "string",
     "source": "string",
+    "track": "string",
+    "kernel_category": "string",
+    "flops": "float",
+    "bytes_moved": "int",
+    "copy_bytes": "int",
+    "copy_direction": "string",
 }
 
 

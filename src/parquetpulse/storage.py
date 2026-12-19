@@ -40,6 +40,12 @@ def _table_schema() -> pa.Schema:
             pa.field("host", pa.string()),
             pa.field("device", pa.string()),
             pa.field("source", pa.string()),
+            pa.field("track", pa.string()),
+            pa.field("kernel_category", pa.string()),
+            pa.field("flops", pa.float64()),
+            pa.field("bytes_moved", pa.int64()),
+            pa.field("copy_bytes", pa.int64()),
+            pa.field("copy_direction", pa.string()),
             pa.field("event_date", pa.string()),
         ]
     )
@@ -192,6 +198,12 @@ def register_events_view(
                 CAST(NULL AS VARCHAR) AS host,
                 CAST(NULL AS VARCHAR) AS device,
                 CAST(NULL AS VARCHAR) AS source,
+                CAST(NULL AS VARCHAR) AS track,
+                CAST(NULL AS VARCHAR) AS kernel_category,
+                CAST(NULL AS DOUBLE) AS flops,
+                CAST(NULL AS BIGINT) AS bytes_moved,
+                CAST(NULL AS BIGINT) AS copy_bytes,
+                CAST(NULL AS VARCHAR) AS copy_direction,
                 CAST(NULL AS VARCHAR) AS event_date
             WHERE FALSE
             """
