@@ -1,0 +1,170 @@
+{
+  "traceEvents": [
+    {
+      "ph": "X",
+      "id": 1,
+      "name": "train_step",
+      "cat": "user_annotation",
+      "ts": 1795178400000000,
+      "dur": 5200,
+      "pid": 4001,
+      "tid": 100
+    },
+    {
+      "ph": "X",
+      "id": 10,
+      "name": "aten::linear",
+      "cat": "cpu_op",
+      "ts": 1795178400000100,
+      "dur": 1200,
+      "pid": 4001,
+      "tid": 101,
+      "args": {
+        "Input Dims": [[1024, 1024], [1024, 1024]],
+        "Input type": ["torch.float16"]
+      }
+    },
+    {
+      "ph": "X",
+      "id": 11,
+      "name": "cudaLaunchKernel",
+      "cat": "cuda_runtime",
+      "ts": 1795178400000300,
+      "dur": 80,
+      "pid": 4001,
+      "tid": 102,
+      "args": {"External id": 10}
+    },
+    {
+      "ph": "X",
+      "id": 12,
+      "name": "ampere_gemm_f16",
+      "cat": "kernel",
+      "ts": 1795178400000500,
+      "dur": 900,
+      "pid": 4001,
+      "tid": 7,
+      "args": {
+        "External id": 10,
+        "Input Dims": [[1024, 1024], [1024, 1024]],
+        "Input type": ["torch.float16"],
+        "device": "cuda:0"
+      }
+    },
+    {
+      "ph": "X",
+      "id": 20,
+      "name": "aten::copy_",
+      "cat": "cpu_op",
+      "ts": 1795178400001500,
+      "dur": 2600,
+      "pid": 4001,
+      "tid": 101,
+      "args": {
+        "Input Dims": [[2048, 1024]],
+        "Input type": ["torch.float32"]
+      }
+    },
+    {
+      "ph": "X",
+      "id": 21,
+      "name": "Memcpy HtoD",
+      "cat": "gpu_memcpy",
+      "ts": 1795178400001600,
+      "dur": 2100,
+      "pid": 4001,
+      "tid": 7,
+      "args": {
+        "External id": 20,
+        "bytes": 8388608,
+        "copy kind": 1,
+        "device": "cuda:0"
+      }
+    },
+    {
+      "ph": "X",
+      "id": 30,
+      "name": "aten::relu",
+      "cat": "cpu_op",
+      "ts": 1795178400004200,
+      "dur": 300,
+      "pid": 4001,
+      "tid": 101,
+      "args": {
+        "Input Dims": [[1024, 1024]],
+        "Input type": ["torch.float16"]
+      }
+    },
+    {
+      "ph": "X",
+      "id": 31,
+      "name": "vectorized_relu",
+      "cat": "kernel",
+      "ts": 1795178400004300,
+      "dur": 180,
+      "pid": 4001,
+      "tid": 7,
+      "args": {
+        "External id": 30,
+        "Input Dims": [[1024, 1024]],
+        "Input type": ["torch.float16"],
+        "device": "cuda:0"
+      }
+    },
+    {
+      "ph": "X",
+      "id": 40,
+      "name": "Memcpy HtoD",
+      "cat": "gpu_memcpy",
+      "ts": 1795178400004600,
+      "dur": 30,
+      "pid": 4001,
+      "tid": 7,
+      "args": {"bytes": 65536, "copy kind": 1, "device": "cuda:0"}
+    },
+    {
+      "ph": "X",
+      "id": 41,
+      "name": "Memcpy HtoD",
+      "cat": "gpu_memcpy",
+      "ts": 1795178400004650,
+      "dur": 30,
+      "pid": 4001,
+      "tid": 7,
+      "args": {"bytes": 65536, "copy kind": 1, "device": "cuda:0"}
+    },
+    {
+      "ph": "X",
+      "id": 42,
+      "name": "Memcpy HtoD",
+      "cat": "gpu_memcpy",
+      "ts": 1795178400004700,
+      "dur": 30,
+      "pid": 4001,
+      "tid": 7,
+      "args": {"bytes": 65536, "copy kind": 1, "device": "cuda:0"}
+    },
+    {
+      "ph": "X",
+      "id": 43,
+      "name": "Memcpy HtoD",
+      "cat": "gpu_memcpy",
+      "ts": 1795178400004750,
+      "dur": 30,
+      "pid": 4001,
+      "tid": 7,
+      "args": {"bytes": 65536, "copy kind": 1, "device": "cuda:0"}
+    },
+    {
+      "ph": "X",
+      "id": 44,
+      "name": "Memcpy HtoD",
+      "cat": "gpu_memcpy",
+      "ts": 1795178400004800,
+      "dur": 30,
+      "pid": 4001,
+      "tid": 7,
+      "args": {"bytes": 65536, "copy kind": 1, "device": "cuda:0"}
+    }
+  ]
+}
