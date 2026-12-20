@@ -46,9 +46,11 @@ class EventRecord(BaseModel):
             return value
         if isinstance(value, (int, float)):
             raw = float(value)
-            if raw > 3_000_000_000_000:
+            if raw > 3e17:
+                return datetime.fromtimestamp(raw / 1_000_000_000, tz=UTC)
+            if raw > 3e14:
                 return datetime.fromtimestamp(raw / 1_000_000, tz=UTC)
-            if raw > 3_000_000_000:
+            if raw > 3e11:
                 return datetime.fromtimestamp(raw / 1_000, tz=UTC)
             return datetime.fromtimestamp(raw, tz=UTC)
         if isinstance(value, str):
@@ -85,7 +87,7 @@ class EventRecord(BaseModel):
                 return "ok"
             if normalized in {"fail", "failed", "failure"}:
                 return "error"
-            if normalized in {"skip"}:
+            if normalized == "skip":
                 return "skipped"
             return normalized
         return value
@@ -97,10 +99,8 @@ class EventRecord(BaseModel):
         if self.ts_end < self.ts_start:
             raise ValueError("ts_end must be >= ts_start")
         computed = (self.ts_end - self.ts_start).total_seconds() * 1000
-
         if self.duration_ms == 0 and computed > 0:
             self.duration_ms = round(computed, 3)
-
         return self
 
     def partition_date(self) -> str:
@@ -196,9 +196,9 @@ def infer_logical_type(value: Any) -> str:
         return "datetime"
     if isinstance(value, str):
         text = value.strip()
-        if text.endswith("Z") or "T" in text and ":" in text:
+        if text.endswith("Z") or ("T" in text and ":" in text):
             try:
-                EventRecord._coerce_datetime(text)  # noqa: SLF001
+                EventRecord._coerce_datetime(text)
                 return "datetime"
             except Exception:
                 return "string"
@@ -261,9 +261,7 @@ def detect_drift(
     for col in added:
         issues.append(
             DriftIssue(
-                kind="added_column",
-                column=col,
-                message=f"Observed unexpected column '{col}'",
+                kind="added_column", column=col, message=f"Observed unexpected column '{col}'"
             )
         )
     for col in missing:
