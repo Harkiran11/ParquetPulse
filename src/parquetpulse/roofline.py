@@ -1,6 +1,9 @@
 from dataclasses import dataclass
 from typing import Any
 
+from parquetpulse.analyzers import Finding
+from parquetpulse.storage import query_parquet
+
 DTYPE_BYTES: dict[str, int] = {
     "float16": 2,
     "bfloat16": 2,
@@ -89,6 +92,105 @@ def estimate_op_work(
     if flops is not None or bytes_moved is not None:
         return (flops, bytes_moved, None)
     return (None, None, None)
+
+
+def roofline_table(
+    con: Any, *, peak_flops_tflops: float = 312.0, peak_bandwidth_gbs: float = 2039.0
+) -> list[RooflineRow]:
+    rows = query_parquet(
+        con,
+        """
+        SELECT
+            COALESCE(event_name, 'unknown') AS event_name,
+            COALESCE(kernel_category, stage, 'unknown') AS kernel_category,
+            COUNT(*) AS event_count,
+            ROUND(SUM(duration_ms), 4) AS duration_ms,
+            SUM(COALESCE(flops, 0)) AS flops,
+            SUM(COALESCE(bytes_moved, 0)) AS bytes_moved
+        FROM events
+        WHERE flops IS NOT NULL OR bytes_moved IS NOT NULL OR copy_bytes IS NOT NULL
+        GROUP BY 1, 2
+        ORDER BY duration_ms DESC
+        """,
+    )
+    result: list[RooflineRow] = []
+    for row in rows:
+        flops = float(row["flops"] or 0)
+        bytes_moved = float(row["bytes_moved"] or 0)
+        duration_s = float(row["duration_ms"] or 0) / 1000.0
+        intensity, ridge, bound = classify_bound(
+            flops, bytes_moved, peak_flops_tflops, peak_bandwidth_gbs
+        )
+        result.append(
+            RooflineRow(
+                event_name=str(row["event_name"]),
+                kernel_category=str(row["kernel_category"]),
+                event_count=int(row["event_count"]),
+                duration_ms=round(float(row["duration_ms"] or 0), 4),
+                flops=round(flops, 2),
+                bytes_moved=round(bytes_moved, 2),
+                arithmetic_intensity=intensity,
+                ridge_point=ridge,
+                achieved_tflops=round(flops / (duration_s * 1e12), 4) if duration_s > 0 else 0.0,
+                achieved_gb_s=round(bytes_moved / (duration_s * 1e9), 4) if duration_s > 0 else 0.0,
+                bound=bound,
+            )
+        )
+    return result
+
+
+def find_copy_inefficiencies(
+    con: Any, *, min_bandwidth_gbs: float = 20.0, small_copy_mb: float = 1.0
+) -> list[Finding]:
+    rows = query_parquet(
+        con,
+        """
+        SELECT
+            COALESCE(copy_direction, kernel_category, event_name) AS copy_kind,
+            COUNT(*) AS copy_count,
+            SUM(COALESCE(copy_bytes, bytes_moved, 0)) AS total_bytes,
+            ROUND(SUM(duration_ms), 4) AS total_ms,
+            SUM(CASE WHEN COALESCE(copy_bytes, bytes_moved, 0) < ? THEN 1 ELSE 0 END) AS small_copies
+        FROM events
+        WHERE copy_bytes IS NOT NULL OR LOWER(COALESCE(kernel_category, '')) LIKE '%copy%'
+           OR LOWER(event_name) LIKE '%memcpy%' OR LOWER(event_name) LIKE '%dma%'
+        GROUP BY 1
+        ORDER BY total_ms DESC
+        """,
+        [int(small_copy_mb * 1024 * 1024)],
+    )
+    findings: list[Finding] = []
+    for row in rows:
+        total_bytes = float(row["total_bytes"] or 0)
+        total_s = float(row["total_ms"] or 0) / 1000.0
+        bandwidth = (total_bytes / (total_s * 1e9)) if total_s > 0 else 0.0
+        small_copies = int(row["small_copies"] or 0)
+        copy_kind = str(row["copy_kind"])
+        if total_bytes > 0 and bandwidth < min_bandwidth_gbs:
+            findings.append(
+                Finding(
+                    kind="low_copy_bandwidth",
+                    severity="warning",
+                    subject=copy_kind,
+                    message=f"{copy_kind} achieved {bandwidth:.2f} GB/s across {row['copy_count']} copies",
+                    details={
+                        "bandwidth_gbs": round(bandwidth, 3),
+                        "total_bytes": total_bytes,
+                        "total_ms": total_s * 1000,
+                    },
+                )
+            )
+        if small_copies >= 4 and (small_copies / max(int(row["copy_count"]), 1)) >= 0.5:
+            findings.append(
+                Finding(
+                    kind="small_copies",
+                    severity="warning",
+                    subject=copy_kind,
+                    message=f"{small_copies}/{row['copy_count']} {copy_kind} transfers are below {small_copy_mb:g} MB",
+                    details={"small_copies": small_copies, "copy_count": int(row["copy_count"])},
+                )
+            )
+    return findings
 
 
 def _element_size(types: Any) -> int:
