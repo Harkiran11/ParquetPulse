@@ -113,3 +113,58 @@ def test_ingest_csv(tmp_path: Path) -> None:
     result = ingest_path(csv_path, tmp_path / "out")
     assert result.records_normalized == 2
     assert result.records_written == 2
+
+
+def test_pytorch_trace_extracts_work_and_copy_metadata(tmp_path: Path) -> None:
+    fixtures = Path(__file__).resolve().parents[1] / "benchmarks" / "fixtures"
+    result = ingest_path(fixtures / "pytorch_trace.json", tmp_path / "out", run_id="pt_trace")
+    assert result.dead_letters == []
+    assert result.records_written == 13
+
+    con = open_events(result.write_result.out_dir)
+    try:
+        rows = con.execute(
+            """
+            SELECT event_name, track, kernel_category, flops, bytes_moved,
+                   copy_bytes, copy_direction, parent_id
+            FROM events ORDER BY ts_start
+            """
+        ).fetchall()
+        cols = [
+            "event_name",
+            "track",
+            "kernel_category",
+            "flops",
+            "bytes_moved",
+            "copy_bytes",
+            "copy_direction",
+            "parent_id",
+        ]
+        by_name = [dict(zip(cols, row, strict=False)) for row in rows]
+        gemm = next(r for r in by_name if r["event_name"] == "ampere_gemm_f16")
+        assert gemm["flops"] == 2 * 1024 * 1024 * 1024
+        assert gemm["kernel_category"] == "gemm"
+        assert gemm["parent_id"] == "10"
+        memcpy = next(r for r in by_name if r["event_name"] == "Memcpy HtoD")
+        assert memcpy["copy_bytes"] == 8388608
+        assert memcpy["copy_direction"] == "h2d"
+    finally:
+        con.close()
+
+
+def test_neuron_parquet_table_ingest(tmp_path: Path) -> None:
+    fixtures = Path(__file__).resolve().parents[1] / "benchmarks" / "fixtures"
+    result = ingest_path(fixtures / "neuron_profile", tmp_path / "out", run_id="neuron_run")
+    assert result.dead_letters == []
+    assert result.records_written == 15
+
+    con = open_events(result.write_result.out_dir)
+    try:
+        rows = con.execute(
+            "SELECT event_name, stage, bytes_moved, copy_bytes, copy_direction FROM events"
+        ).fetchall()
+        stages = {row[1] for row in rows}
+        assert {"dma", "instruction", "cc_op", "summary"}.issubset(stages)
+        assert any(row[2] == 8388608 and row[4] == "h2d" for row in rows)
+    finally:
+        con.close()
