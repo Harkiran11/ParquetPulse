@@ -22,7 +22,8 @@ def dataset_summary(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
             COUNT(DISTINCT event_name) AS event_name_count,
             CAST(MIN(ts_start) AS VARCHAR) AS min_ts,
             CAST(MAX(ts_end) AS VARCHAR) AS max_ts,
-            SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS error_count
+            SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS error_count,
+            ROUND(SUM(duration_ms), 3) AS total_duration_ms
         FROM events
         """,
     )
@@ -30,14 +31,11 @@ def dataset_summary(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
 
 
 def latency_quantiles(
-    con: duckdb.DuckDBPyConnection,
-    *,
-    group_by: str = "event_name",
+    con: duckdb.DuckDBPyConnection, *, group_by: str = "event_name"
 ) -> list[dict[str, Any]]:
-    allowed = {"event_name", "stage", "run_id", "host", "device"}
+    allowed = {"event_name", "stage", "run_id", "host", "device", "kernel_category"}
     if group_by not in allowed:
         raise ValueError(f"Unsupported group_by: {group_by}")
-
     sql = f"""
     SELECT
         {group_by} AS group_key,
@@ -46,7 +44,9 @@ def latency_quantiles(
         ROUND(quantile_cont(duration_ms, 0.50), 3) AS p50_ms,
         ROUND(quantile_cont(duration_ms, 0.95), 3) AS p95_ms,
         ROUND(quantile_cont(duration_ms, 0.99), 3) AS p99_ms,
-        ROUND(MAX(duration_ms), 3) AS max_ms
+        ROUND(MAX(duration_ms), 3) AS max_ms,
+        ROUND(SUM(COALESCE(flops, 0)), 0) AS total_flops,
+        ROUND(SUM(COALESCE(bytes_moved, 0)), 0) AS total_bytes
     FROM events
     GROUP BY 1
     ORDER BY p99_ms DESC, event_count DESC
@@ -105,4 +105,33 @@ def error_breakdown(con: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
         GROUP BY 1
         ORDER BY count DESC
         """,
+    )
+
+
+def timeline_events(con: duckdb.DuckDBPyConnection, *, limit: int = 3000) -> list[dict[str, Any]]:
+    return query_parquet(
+        con,
+        """
+        SELECT
+            run_id,
+            event_id,
+            parent_id,
+            event_name,
+            stage,
+            kernel_category,
+            track,
+            host,
+            device,
+            CAST(ts_start AS VARCHAR) AS ts_start,
+            CAST(ts_end AS VARCHAR) AS ts_end,
+            ROUND(duration_ms, 4) AS duration_ms,
+            flops,
+            bytes_moved,
+            copy_bytes,
+            copy_direction
+        FROM events
+        ORDER BY ts_start, duration_ms DESC
+        LIMIT ?
+        """,
+        [limit],
     )
