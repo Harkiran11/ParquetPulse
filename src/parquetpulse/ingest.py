@@ -131,8 +131,15 @@ def ingest_path(
 
 
 def load_raw_records(path: Path) -> Iterator[dict[str, Any]]:
+    if path.is_dir():
+        files = sorted(path.rglob("*.parquet"))
+        if not files:
+            files = sorted(path.rglob("*.json"))
+        for file_path in files:
+            yield from load_raw_records(file_path)
+        return
     suffix = path.suffix.lower()
-    if suffix == ".ndjson" or suffix == ".jsonl":
+    if suffix in {".ndjson", ".jsonl"}:
         yield from _read_ndjson(path)
         return
     if suffix == ".json":
@@ -164,23 +171,25 @@ def _read_ndjson(path: Path) -> Iterator[dict[str, Any]]:
 def _read_json(path: Path) -> Iterator[dict[str, Any]]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(payload, list):
-        for i, item in enumerate(payload, start=1):
+        for index, item in enumerate(payload, start=1):
             if isinstance(item, dict):
-                item.setdefault("__line_number__", i)
+                item.setdefault("__line_number__", index)
                 yield item
             else:
-                yield {"__line_number__": i, "value": item}
+                yield {"__line_number__": index, "value": item}
         return
     if isinstance(payload, dict):
+        table = payload.get("__table__") or payload.get("table")
+        if isinstance(table, str):
+            payload["__neuron_table__"] = table
         if "traceEvents" in payload and isinstance(payload["traceEvents"], list):
-            for i, item in enumerate(payload["traceEvents"], start=1):
+            for index, item in enumerate(payload["traceEvents"], start=1):
                 if isinstance(item, dict):
                     row = dict(item)
-                    row.setdefault("__line_number__", i)
+                    row.setdefault("__line_number__", index)
                     row.setdefault("__source_kind__", "pytorch_trace")
                     yield row
             return
-
         payload.setdefault("__line_number__", 1)
         yield payload
         return
@@ -190,19 +199,24 @@ def _read_json(path: Path) -> Iterator[dict[str, Any]]:
 def _read_csv(path: Path) -> Iterator[dict[str, Any]]:
     with path.open("r", encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
-        for i, row in enumerate(reader, start=2):
+        for index, row in enumerate(reader, start=2):
             cleaned: dict[str, Any] = {
-                k: _empty_to_none(v) for k, v in row.items() if k is not None
+                key: _empty_to_none(value) for key, value in row.items() if key is not None
             }
-            cleaned["__line_number__"] = i
+            cleaned["__line_number__"] = index
             yield cleaned
 
 
 def _read_parquet(path: Path) -> Iterator[dict[str, Any]]:
+    table_name = _neuron_table_name(path.stem)
     table = pq.read_table(path)
-    for i, batch in enumerate(table.to_batches(max_chunksize=1024), start=0):
+    line = 0
+    for batch in table.to_batches(max_chunksize=1024):
         for row in batch.to_pylist():
-            row["__line_number__"] = i + 1
+            line += 1
+            row["__line_number__"] = line
+            if table_name is not None:
+                row["__neuron_table__"] = table_name
             yield row
 
 
@@ -212,22 +226,23 @@ def normalize_record(
     run_id: str | None = None,
     source: str,
     index: int,
-) -> "EventRecord":
-    """Normalize a raw record from supported formats into the canonical schema."""
+) -> EventRecord:
     if raw.get("__source_kind__") == "pytorch_trace" or _looks_like_pytorch_trace(raw):
         data = _normalize_pytorch_trace(raw, run_id=run_id, source=source, index=index)
+    elif raw.get("__neuron_table__") or _looks_like_neuron_record(raw):
+        data = _normalize_neuron_record(raw, run_id=run_id, source=source, index=index)
     else:
         data = _normalize_generic(raw, run_id=run_id, source=source, index=index)
 
-    data.pop("__line_number__", None)
-    data.pop("__source_kind__", None)
+    for key in list(data):
+        if str(key).startswith("__"):
+            data.pop(key)
     return EventRecord.model_validate(data)
 
 
 def _normalize_generic(
     raw: dict[str, Any], *, run_id: str | None, source: str, index: int
 ) -> dict[str, Any]:
-
     run = (
         run_id
         or _pick(raw, ["run_id", "run", "pipeline_run_id", "job_id", "trace_id"])
@@ -240,16 +255,10 @@ def _normalize_generic(
     stage = _pick(raw, ["stage", "phase", "component", "category"]) or _infer_stage(str(event_name))
     ts_start = _pick(raw, ["ts_start", "start_ts", "start_time", "timestamp", "ts", "time"])
     ts_end = _pick(raw, ["ts_end", "end_ts", "end_time"])
-    duration_ms = _pick(raw, ["duration_ms", "duration", "elapsed_ms", "latency_ms"])
+    duration_ms = _pick(raw, ["duration_ms", "duration", "elapsed_ms", "latency_ms", "duration_ns"])
     status = _pick(raw, ["status", "state", "outcome"]) or "ok"
     error_code = _pick(raw, ["error_code", "error_type", "exception_code"])
     error_message = _pick(raw, ["error_message", "error", "exception", "message_text"])
-    rows_in = _to_int(_pick(raw, ["rows_in", "input_rows", "records_in", "count_in"]))
-    rows_out = _to_int(
-        _pick(raw, ["rows_out", "output_rows", "records_out", "count_out", "row_count"])
-    )
-    bytes_in = _to_int(_pick(raw, ["bytes_in", "input_bytes", "size_in"]))
-    bytes_out = _to_int(_pick(raw, ["bytes_out", "output_bytes", "size_bytes", "bytes"]))
 
     if ts_start is None:
         ts_start = _pick(raw, ["date", "event_date"])
@@ -257,48 +266,71 @@ def _normalize_generic(
         raise ValueError("record is missing a start timestamp (ts_start/start_time/timestamp)")
 
     duration_val = _to_float(duration_ms)
-    if duration_val is None and ts_end is None:
-        duration_val = 0.0
-    if duration_val is None:
+    if _pick(raw, ["duration_ns"]) is not None and duration_val is not None:
+        duration_val = duration_val / 1_000_000
+    elif (
+        duration_val is not None
+        and duration_val > 0
+        and (
+            (duration_val < 1000 and _pick(raw, ["duration_s", "elapsed_s"]) is not None)
+            or (
+                duration_val <= 600
+                and ts_end is None
+                and "duration_ms" not in raw
+                and "elapsed_ms" not in raw
+                and "latency_ms" not in raw
+                and _pick(raw, ["duration", "elapsed"]) is not None
+            )
+        )
+    ):
+        duration_val *= 1000
+    elif duration_val is None:
         duration_val = 0.0
 
-    if (
-        duration_val > 0
-        and duration_val < 1000
-        and _pick(raw, ["duration_s", "elapsed_s"]) is not None
-    ):
-        duration_val = duration_val * 1000
+    flops = _to_float(_pick(raw, ["flops", "estimated_flops"]))
+    bytes_moved = _to_int(_pick(raw, ["bytes_moved", "memory_bytes", "total_bytes"]))
+    kernel_category = _pick(raw, ["kernel_category", "op_category"])
+    copy_bytes = _to_int(_pick(raw, ["copy_bytes", "transfer_bytes", "dma_bytes"]))
+    copy_direction = _normalize_copy_direction(
+        _pick(raw, ["copy_direction", "dma_type", "direction", "copy_kind"])
+    )
 
-    if (
-        duration_val > 0
-        and duration_val <= 600
-        and ts_end is None
-        and "duration_ms" not in raw
-        and "elapsed_ms" not in raw
-        and "latency_ms" not in raw
-        and _pick(raw, ["duration", "elapsed"]) is not None
-    ):
-        duration_val = duration_val * 1000
+    if flops is None or bytes_moved is None:
+        est_flops, est_bytes, est_category = estimate_op_work(str(event_name), raw)
+        if flops is None:
+            flops = est_flops
+        if bytes_moved is None:
+            bytes_moved = _to_int(est_bytes)
+        if kernel_category is None:
+            kernel_category = est_category
 
     return {
         "run_id": str(run),
         "event_id": str(event_id),
-        "parent_id": _pick(raw, ["parent_id", "parent_span_id"]),
+        "parent_id": _as_str(_pick(raw, ["parent_id", "parent_span_id"])),
         "event_name": str(event_name),
         "stage": str(stage),
         "status": str(status),
         "ts_start": ts_start,
         "ts_end": ts_end,
         "duration_ms": duration_val,
-        "rows_in": rows_in,
-        "rows_out": rows_out,
-        "bytes_in": bytes_in,
-        "bytes_out": bytes_out,
+        "rows_in": _to_int(_pick(raw, ["rows_in", "input_rows", "records_in", "count_in"])),
+        "rows_out": _to_int(
+            _pick(raw, ["rows_out", "output_rows", "records_out", "count_out", "row_count"])
+        ),
+        "bytes_in": _to_int(_pick(raw, ["bytes_in", "input_bytes", "size_in"])),
+        "bytes_out": _to_int(_pick(raw, ["bytes_out", "output_bytes", "size_bytes", "bytes"])),
         "error_code": None if error_code is None else str(error_code),
         "error_message": None if error_message is None else str(error_message),
         "host": _pick(raw, ["host", "hostname", "node", "machine"]),
         "device": _pick(raw, ["device", "device_type", "gpu"]),
         "source": source,
+        "track": _pick(raw, ["track", "lane", "thread"]),
+        "kernel_category": kernel_category,
+        "flops": flops,
+        "bytes_moved": bytes_moved,
+        "copy_bytes": copy_bytes,
+        "copy_direction": copy_direction,
     }
 
 
@@ -387,6 +419,164 @@ def _pytorch_track(cat: str, name: str) -> str:
     return "cpu"
 
 
+def _looks_like_neuron_record(raw: dict[str, Any]) -> bool:
+    if "start_ts" not in raw:
+        return False
+    markers = ("engine", "opcode", "duration_ns", "dma_id", "pc", "coll_bytes", "end_ts")
+    return any(key in raw for key in markers) and _has_neuron_keys(raw)
+
+
+def _has_neuron_keys(raw: dict[str, Any]) -> bool:
+    return any(
+        str(key).lower().startswith(("start_ts", "end_ts", "duration_ns", "engine", "opcode"))
+        for key in raw
+    )
+
+
+def _neuron_table_name(stem: str) -> str | None:
+    simplified = stem.lower().replace("_", "")
+    for table in NEURON_TABLES:
+        candidate = table.lower().replace("_", "")
+        if simplified == candidate or simplified.startswith(candidate):
+            return table
+    return None
+
+
+def _normalize_neuron_record(
+    raw: dict[str, Any],
+    *,
+    run_id: str | None,
+    source: str,
+    index: int,
+) -> dict[str, Any]:
+    table = str(raw.get("__neuron_table__") or raw.get("__table__") or raw.get("table") or "")
+    has_sizes = _pick(raw, ["bytes", "coll_bytes", "size", "size_bytes"]) is not None
+    kind = _neuron_table_name(table) or (
+        "DMA" if _has_neuron_keys(raw) and has_sizes else "Instruction"
+    )
+
+    ts_start = _pick(raw, ["start_ts", "ts_start", "start_time", "timestamp", "ts"])
+    ts_end = _pick(raw, ["end_ts", "ts_end", "end_time"])
+    if ts_start is None:
+        raise ValueError("neuron record is missing start_ts")
+    duration_ns = _to_float(_pick(raw, ["duration_ns", "duration"]))
+    duration_ms = duration_ns / 1_000_000 if duration_ns is not None else 0.0
+    if duration_ms == 0 and ts_end is not None:
+        start_dt = _to_datetime(ts_start)
+        end_dt = _to_datetime(ts_end)
+        duration_ms = max((end_dt - start_dt).total_seconds() * 1000.0, 0.0)
+
+    event_name = str(
+        _pick(raw, ["opcode", "name", "event_name", "kernel_name", "operation", "summary_name"])
+        or kind.lower()
+    )
+    engine = _pick(raw, ["engine", "device", "device_type", "engine_id"])
+    track = _pick(raw, ["track", "lane"]) or (str(engine) if engine is not None else kind.lower())
+    is_dma = "dma" in kind.lower() or "dma" in event_name.lower()
+    stage = "dma" if is_dma else kind.lower()
+
+    flops = _to_float(_pick(raw, ["flops", "estimated_flops"]))
+    bytes_moved = _to_int(_pick(raw, ["bytes_moved", "memory_bytes", "total_bytes"]))
+    copy_bytes = _to_int(
+        _pick(
+            raw,
+            [
+                "bytes",
+                "copy_bytes",
+                "coll_bytes",
+                "transfer_bytes",
+                "size_bytes",
+                "size",
+                "packet_size",
+            ],
+        )
+    )
+    category = _pick(raw, ["kernel_category", "op_category"])
+    if is_dma:
+        category = category or "copy"
+        if bytes_moved is None:
+            bytes_moved = copy_bytes
+        if copy_bytes is None:
+            copy_bytes = bytes_moved
+        if flops is None:
+            flops = 0.0
+    elif flops is None or bytes_moved is None:
+        est_flops, est_bytes, est_category = estimate_op_work(event_name, raw)
+        if flops is None:
+            flops = est_flops
+        if bytes_moved is None:
+            bytes_moved = _to_int(est_bytes)
+        if category is None:
+            category = est_category or (
+                "compute" if kind.lower() in {"instruction", "cc_op"} else None
+            )
+
+    direction = None
+    if copy_bytes is not None or is_dma:
+        direction = _normalize_copy_direction(
+            _pick(raw, ["copy_direction", "dma_type", "direction", "copy_kind", "src", "dst"])
+        )
+        if direction is None and is_dma:
+            src = str(raw.get("src") or "").lower()
+            dst = str(raw.get("dst") or "").lower()
+            if "host" in src or "host" in dst:
+                direction = "h2d" if "host" in src else "d2h"
+            else:
+                direction = "d2d"
+
+    return {
+        "run_id": str(
+            run_id or _pick(raw, ["run_id", "run", "trace_id", "job_id"]) or "neuron_profile"
+        ),
+        "event_id": str(
+            _pick(raw, ["event_id", "id", "span_id", "dma_id", "pc"]) or f"neuron-{index}"
+        ),
+        "parent_id": _as_str(
+            _pick(raw, ["parent_id", "parent_span_id", "framework_node_id", "hlo_instruction_id"])
+        ),
+        "event_name": event_name,
+        "stage": stage,
+        "status": str(_pick(raw, ["status", "state"]) or "ok"),
+        "ts_start": ts_start,
+        "ts_end": ts_end,
+        "duration_ms": round(duration_ms, 6),
+        "rows_in": _to_int(_pick(raw, ["rows_in", "input_rows"])),
+        "rows_out": _to_int(_pick(raw, ["rows_out", "output_rows"])),
+        "bytes_in": _to_int(_pick(raw, ["bytes_in", "input_bytes"])),
+        "bytes_out": _to_int(_pick(raw, ["bytes_out", "output_bytes"])),
+        "error_code": _as_str(_pick(raw, ["error_code", "error_type"])),
+        "error_message": _as_str(_pick(raw, ["error_message", "error"])),
+        "host": _as_str(_pick(raw, ["host", "hostname", "node"])),
+        "device": str(engine) if engine is not None else None,
+        "source": source,
+        "track": str(track) if track is not None else None,
+        "kernel_category": str(category) if category is not None else None,
+        "flops": flops,
+        "bytes_moved": bytes_moved,
+        "copy_bytes": copy_bytes,
+        "copy_direction": direction,
+    }
+
+
+def _to_datetime(value: Any) -> datetime:
+    if isinstance(value, datetime):
+        return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    if isinstance(value, (int, float)):
+        raw = float(value)
+        if raw > 3e17:
+            return datetime.fromtimestamp(raw / 1_000_000_000, tz=UTC)
+        if raw > 3e14:
+            return datetime.fromtimestamp(raw / 1_000_000, tz=UTC)
+        if raw > 3e11:
+            return datetime.fromtimestamp(raw / 1_000, tz=UTC)
+        return datetime.fromtimestamp(raw, tz=UTC)
+    text = str(value).strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(text)
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
+
+
 def _infer_stage(name: str) -> str:
     lowered = name.lower()
     if any(token in lowered for token in ["read", "extract", "ingest", "load_input"]):
@@ -407,12 +597,18 @@ def _pick(raw: dict[str, Any], keys: list[str]) -> Any:
     return None
 
 
+def _as_str(value: Any) -> str | None:
+    if value is None or value == "":
+        return None
+    return str(value)
+
+
 def _to_int(value: Any) -> int | None:
     if value is None or value == "":
         return None
     try:
         return int(float(value))
-    except Exception:
+    except (TypeError, ValueError):
         return None
 
 
@@ -421,7 +617,7 @@ def _to_float(value: Any) -> float | None:
         return None
     try:
         return float(value)
-    except Exception:
+    except (TypeError, ValueError):
         return None
 
 
@@ -451,13 +647,13 @@ def _empty_to_none(value: Any) -> Any:
 def _safe_record(raw: Any) -> dict[str, Any] | None:
     if isinstance(raw, dict):
         safe: dict[str, Any] = {}
-        for k, v in raw.items():
-            if str(k).startswith("__"):
+        for key, value in raw.items():
+            if str(key).startswith("__"):
                 continue
             try:
-                json.dumps(v)
-                safe[str(k)] = v
-            except Exception:
-                safe[str(k)] = str(v)
+                json.dumps(value)
+                safe[str(key)] = value
+            except (TypeError, ValueError):
+                safe[str(key)] = str(value)
         return safe
     return None
