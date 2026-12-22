@@ -6,7 +6,6 @@ import pyarrow.parquet as pq
 
 
 def inspect_file(path: str | Path) -> dict[str, Any]:
-    """Return low-level Parquet metadata for a single file."""
     file_path = Path(path)
     pf = pq.ParquetFile(file_path)
     md = pf.metadata
@@ -76,17 +75,11 @@ def inspect_dataset(path: str | Path) -> dict[str, Any]:
 
 
 def parquet_metadata_sql(path: str | Path) -> list[dict[str, Any]]:
-    """Use DuckDB's parquet_metadata() for a SQL-native metadata view."""
     con = duckdb.connect(database=":memory:")
     try:
-        rows = con.execute(
-            """
-            SELECT * FROM parquet_metadata(?)
-            """,
-            [str(path)],
-        ).fetchall()
+        rows = con.execute("SELECT * FROM parquet_metadata(?)", [str(path)]).fetchall()
         cols = [d[0] for d in con.description]
-        return [dict(zip(cols, row, strict=True)) for row in rows]
+        return [dict(zip(cols, row, strict=False)) for row in rows]
     finally:
         con.close()
 

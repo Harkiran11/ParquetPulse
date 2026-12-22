@@ -135,7 +135,6 @@ def inspect_parquet_files(
     tiny_row_group_mb: float = 8.0,
     large_row_group_mb: float = 512.0,
 ) -> dict[str, Any]:
-    """Inspect parquet files for small-file fragmentation and row-group sizing."""
     root = Path(data_path)
     files = sorted(root.rglob("*.parquet"))
     file_stats: list[dict[str, Any]] = []
@@ -254,6 +253,11 @@ def find_host_device_stalls(
     stall_ms: float = 1000.0,
     min_events: int = 2,
 ) -> list[Finding]:
+    total = con.execute("SELECT COUNT(*) FROM events").fetchone()
+    total_count = int(total[0]) if total else 0
+    if total_count < min_events:
+        return []
+
     rows = con.execute(
         """
         WITH ordered AS (
@@ -289,7 +293,7 @@ def find_host_device_stalls(
     cols = ["run_id", "actor", "event_name", "ts_start", "ts_end", "prev_end", "gap_ms"]
     findings: list[Finding] = []
     for row in rows:
-        item = dict(zip(cols, row, strict=True))
+        item = dict(zip(cols, row, strict=False))
         gap_ms = float(item["gap_ms"] or 0)
         findings.append(
             Finding(
@@ -303,9 +307,4 @@ def find_host_device_stalls(
                 details=item,
             )
         )
-
-    total = con.execute("SELECT COUNT(*) FROM events").fetchone()
-    total_count = int(total[0]) if total else 0
-    if total_count < min_events:
-        return []
     return findings

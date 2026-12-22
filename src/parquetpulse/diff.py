@@ -55,14 +55,12 @@ def diff_runs(
     *,
     thresholds: dict[str, float] | None = None,
 ) -> DiffReport:
-    """Compare two datasets/runs and return threshold-based regressions."""
     th = dict(DEFAULT_THRESHOLDS)
     if thresholds:
         th.update(thresholds)
 
     baseline_metrics = _collect_metrics(baseline)
     candidate_metrics = _collect_metrics(candidate)
-
     regressions: list[Regression] = []
 
     _check_increase(
@@ -104,8 +102,7 @@ def diff_runs(
     c_rows = _as_float(candidate_metrics["latency"].get("event_count"))
     if b_rows is not None and c_rows is not None and b_rows > 0:
         delta_pct = _pct_change(b_rows, c_rows)
-        drop_threshold = th["total_rows_pct"]
-        if delta_pct is not None and delta_pct < drop_threshold:
+        if delta_pct is not None and delta_pct < th["total_rows_pct"]:
             regressions.append(
                 Regression(
                     metric="event_count",
@@ -113,7 +110,7 @@ def diff_runs(
                     baseline=b_rows,
                     candidate=c_rows,
                     delta_pct=delta_pct,
-                    threshold_pct=drop_threshold,
+                    threshold_pct=th["total_rows_pct"],
                     message=f"event_count dropped from {b_rows:.0f} to {c_rows:.0f} ({_fmt_pct(delta_pct)})",
                 )
             )
@@ -167,7 +164,6 @@ def _collect_metrics(path: str | Path) -> dict[str, Any]:
     con = open_events(path)
     try:
         runs = run_summary(con)
-
         total_events = sum(int(r.get("event_count") or 0) for r in runs)
         total_errors = sum(int(r.get("error_count") or 0) for r in runs)
         p95 = max((float(r["p95_ms"]) for r in runs if r.get("p95_ms") is not None), default=0.0)
@@ -198,10 +194,9 @@ def _check_increase(
     if baseline is None or candidate is None:
         return
     if baseline == 0:
-        if candidate > 0:
-            delta_pct = 100.0
-        else:
+        if candidate <= 0:
             return
+        delta_pct = 100.0
     else:
         delta_pct = ((candidate - baseline) / baseline) * 100.0
     if delta_pct > threshold_pct:
@@ -229,7 +224,7 @@ def _as_float(value: Any) -> float | None:
         return None
     try:
         return float(value)
-    except Exception:
+    except (TypeError, ValueError):
         return None
 
 

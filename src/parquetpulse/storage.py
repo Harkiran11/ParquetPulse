@@ -68,11 +68,9 @@ def records_to_table(records: list[EventRecord]) -> pa.Table:
 
 
 def dedupe_records(records: list[EventRecord]) -> list[EventRecord]:
-    """Drop duplicate events by (run_id, event_id), keeping the latest record."""
     seen: dict[tuple[str, str], EventRecord] = {}
     for record in records:
         seen[(record.run_id, record.event_id)] = record
-
     return sorted(seen.values(), key=lambda r: (r.ts_start, r.run_id, r.event_id))
 
 
@@ -92,11 +90,10 @@ def write_partitioned_parquet(
         return WriteResult(out_dir=base, files_written=[], rows_written=0, partitions_written=0)
 
     table = records_to_table(normalized)
-
     partitions: dict[tuple[str, str], list[int]] = {}
     run_ids = table.column("run_id").to_pylist()
     dates = table.column("event_date").to_pylist()
-    for idx, (run_id, event_date) in enumerate(zip(run_ids, dates, strict=True)):
+    for idx, (run_id, event_date) in enumerate(zip(run_ids, dates, strict=False)):
         partitions.setdefault((str(run_id), str(event_date)), []).append(idx)
 
     files: list[Path] = []
@@ -106,7 +103,6 @@ def write_partitioned_parquet(
         )
         part_dir.mkdir(parents=True, exist_ok=True)
         part_table = table.take(indices)
-
         out_path = part_dir / "part-0000.parquet"
         tmp_path = part_dir / ".part-0000.parquet.tmp"
         pq.write_table(
@@ -130,7 +126,6 @@ def write_partitioned_parquet(
 
 
 def _safe_partition_value(value: str) -> str:
-
     return "".join(ch if ch.isalnum() or ch in {"-", "_", "."} else "_" for ch in value)
 
 
@@ -144,16 +139,15 @@ def _write_manifest(base: Path, records: list[EventRecord], files: list[Path]) -
         "rows": len(records),
         "files": [str(p.relative_to(base)) for p in files],
     }
-
     name = (
         run_ids[0] if len(run_ids) == 1 else f"batch-{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}"
     )
-    path = manifest_dir / f"{_safe_partition_value(name)}.json"
-    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    (manifest_dir / f"{_safe_partition_value(name)}.json").write_text(
+        json.dumps(payload, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def connect_duckdb(database: str | None = None) -> duckdb.DuckDBPyConnection:
-    """Create a DuckDB connection. Use None for in-memory analysis."""
     con = duckdb.connect(database=database or ":memory:")
     con.execute("PRAGMA threads=4")
     con.execute("SET TimeZone='UTC'")
@@ -211,8 +205,7 @@ def register_events_view(
         return
 
     if path.is_dir() and len(matches) > 200:
-        glob = "'" + str(path / "events" / "**" / "*.parquet").replace("'", "''") + "'"
-        source_expr = glob
+        source_expr = "'" + str(path / "events" / "**" / "*.parquet").replace("'", "''") + "'"
     else:
         glob = ",".join("'" + str(p).replace("'", "''") + "'" for p in matches)
         source_expr = f"[{glob}]"
@@ -231,4 +224,4 @@ def query_parquet(
     rel = con.execute(sql, params or [])
     columns = [desc[0] for desc in rel.description]
     rows = rel.fetchall()
-    return [dict(zip(columns, row, strict=True)) for row in rows]
+    return [dict(zip(columns, row, strict=False)) for row in rows]

@@ -14,13 +14,21 @@ from parquetpulse.analyzers import (
     summarize_dataset,
 )
 from parquetpulse.diff import diff_runs
+from parquetpulse.flamegraph import build_flamegraph
 from parquetpulse.ingest import ingest_path
 from parquetpulse.inspect import inspect_dataset
-from parquetpulse.queries import latency_quantiles, open_events, partition_skew, run_summary
+from parquetpulse.queries import (
+    latency_quantiles,
+    open_events,
+    partition_skew,
+    run_summary,
+    timeline_events,
+)
+from parquetpulse.roofline import find_copy_inefficiencies, preset_spec, roofline_table
 
 app = typer.Typer(
     name="parquetpulse",
-    help="Analyze pipeline traces and Parquet datasets with DuckDB-powered diagnostics.",
+    help="Analyze pipeline traces, PyTorch profiler exports, and Parquet datasets with DuckDB.",
     no_args_is_help=True,
 )
 
@@ -38,7 +46,6 @@ def ingest(
     ),
     json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
 ) -> None:
-    """Ingest logs/traces into a partitioned Parquet dataset."""
     result = ingest_path(input_path, out, run_id=run_id, source=source, compression=compression)
     payload = {
         "source": str(result.source),
@@ -122,28 +129,84 @@ def audit(
 
 
 @app.command()
-def diff(
-    baseline: Path = typer.Argument(..., exists=True, readable=True, help="Baseline dataset"),
-    candidate: Path = typer.Argument(..., exists=True, readable=True, help="Candidate dataset"),
-    fail_on: list[str] | None = typer.Option(
-        None,
-        "--fail-on",
-        help="Threshold override like p99_pct:20 or file_count_pct:10. Can be passed multiple times.",
+def roofline(
+    data_path: Path = typer.Argument(
+        ..., exists=True, readable=True, help="Parquet dataset directory or file"
+    ),
+    hardware: str = typer.Option(
+        "a100_80gb", "--hardware", help="a100_80gb, h100_80gb, l40s, neuron_core_v2"
+    ),
+    peak_flops: float | None = typer.Option(None, "--peak-flops", help="Override peak TFLOPS"),
+    peak_bandwidth: float | None = typer.Option(
+        None, "--peak-bandwidth", help="Override peak GB/s"
     ),
     json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
 ) -> None:
-    """Compare baseline vs candidate and optionally fail on regressions."""
-    thresholds = _parse_fail_on(fail_on or [])
-    report = diff_runs(baseline, candidate, thresholds=thresholds)
-    payload = report.to_dict()
+    default_flops, default_bw = preset_spec(hardware)
+    flops_peak = peak_flops if peak_flops is not None else default_flops
+    bw_peak = peak_bandwidth if peak_bandwidth is not None else default_bw
+    con = open_events(data_path)
+    try:
+        rows = roofline_table(con, peak_flops_tflops=flops_peak, peak_bandwidth_gbs=bw_peak)
+        copy_findings = find_copy_inefficiencies(con)
+    finally:
+        con.close()
 
+    payload = {
+        "hardware": hardware,
+        "peak_flops_tflops": flops_peak,
+        "peak_bandwidth_gbs": bw_peak,
+        "ridge_point": round(flops_peak * 1000 / bw_peak, 4),
+        "rows": [r.__dict__ for r in rows],
+        "copy_findings": [f.__dict__ for f in copy_findings],
+    }
     if json_output:
         typer.echo(json.dumps(payload, indent=2, default=str))
     else:
-        _print_diff_report(payload)
+        typer.echo(f"Roofline ({hardware}): ridge={payload['ridge_point']:.2f} FLOP/byte")
+        typer.echo(f"{'Operator':<38} {'Intensity':>11} {'Bound':>9} {'Duration ms':>12}")
+        for row in rows:
+            typer.echo(
+                f"{row.event_name[:38]:<38} {row.arithmetic_intensity:>11.3f} "
+                f"{row.bound:>9} {row.duration_ms:>12.3f}"
+            )
+        if copy_findings:
+            typer.echo("")
+            typer.echo("Copy findings:")
+            for finding in copy_findings:
+                typer.echo(f"  - [{finding.severity}] {finding.message}")
 
-    if report.has_regressions:
-        raise typer.Exit(code=1)
+
+@app.command()
+def flamegraph(
+    data_path: Path = typer.Argument(
+        ..., exists=True, readable=True, help="Parquet dataset directory or file"
+    ),
+    out: Path | None = typer.Option(None, "--out", "-o", help="Write flamegraph JSON to a file"),
+    max_nodes: int = typer.Option(600, "--max-nodes", help="Maximum nodes in the flame tree"),
+    json_output: bool = typer.Option(True, "--json/--no-json", help="Print JSON payload"),
+) -> None:
+    con = open_events(data_path)
+    try:
+        rows = timeline_events(con, limit=2000)
+    finally:
+        con.close()
+
+    graph = build_flamegraph(rows, max_nodes=max_nodes)
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(graph, indent=2, default=str) + "\n", encoding="utf-8")
+    if json_output:
+        typer.echo(json.dumps(graph, indent=2, default=str))
+    else:
+        typer.echo(
+            f"Flamegraph: {graph['event_count']} events, {len(graph['tracks'])} tracks, "
+            f"{graph['total_ms']:.3f} ms span, depth {graph['max_depth']}"
+        )
+        for track in graph["tracks"]:
+            typer.echo(
+                f"  - {track['name']}: {track['event_count']} events, {track['total_ms']:.3f} ms"
+            )
 
 
 @app.command("export-report")
@@ -158,33 +221,49 @@ def export_report(
         None, "--baseline", exists=True, readable=True, help="Optional baseline dataset for diff"
     ),
     label: str = typer.Option("ParquetPulse Report", "--label", help="Report label"),
+    hardware: str = typer.Option("a100_80gb", "--hardware", help="Roofline hardware preset"),
 ) -> None:
-    """Export a static JSON report for the web viewer."""
+    peak_flops, peak_bandwidth = preset_spec(hardware)
     con = open_events(data_path)
     try:
         summary = summarize_dataset(con)
         quantiles = latency_quantiles(con, group_by="event_name")
         runs = run_summary(con)
         skew_rows = partition_skew(con)
+        roofline_rows = [
+            r.__dict__
+            for r in roofline_table(
+                con, peak_flops_tflops=peak_flops, peak_bandwidth_gbs=peak_bandwidth
+            )
+        ]
+        graph_events = timeline_events(con, limit=2000)
         findings = []
         findings.extend(find_latency_outliers(con))
         findings.extend(find_partition_skew(con))
         findings.extend(find_error_hotspots(con))
         findings.extend(find_host_device_stalls(con))
+        copy_findings = find_copy_inefficiencies(con)
+        findings.extend(copy_findings)
     finally:
         con.close()
 
     findings.extend(find_small_file_issues(data_path))
     files = inspect_dataset(data_path)
     diff_payload = diff_runs(baseline, data_path).to_dict() if baseline else None
+    graph = build_flamegraph(graph_events, max_nodes=600)
 
     payload = {
         "label": label,
         "dataset": str(data_path),
+        "hardware": hardware,
         "summary": summary,
         "runs": runs,
         "latency_quantiles": quantiles,
         "partition_skew": skew_rows,
+        "roofline": roofline_rows,
+        "copy_findings": [f.__dict__ for f in copy_findings],
+        "flamegraph": graph,
+        "timeline": graph["tracks"],
         "findings": [f.__dict__ for f in findings],
         "files": {
             "file_count": files["file_count"],
@@ -208,6 +287,30 @@ def export_report(
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, indent=2, default=str) + "\n", encoding="utf-8")
     typer.echo(f"Report written to {out}")
+
+
+@app.command()
+def diff(
+    baseline: Path = typer.Argument(..., exists=True, readable=True, help="Baseline dataset"),
+    candidate: Path = typer.Argument(..., exists=True, readable=True, help="Candidate dataset"),
+    fail_on: list[str] | None = typer.Option(
+        None,
+        "--fail-on",
+        help="Threshold override like p99_pct:20 or file_count_pct:10. Can be passed multiple times.",
+    ),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
+) -> None:
+    thresholds = _parse_fail_on(fail_on or [])
+    report = diff_runs(baseline, candidate, thresholds=thresholds)
+    payload = report.to_dict()
+
+    if json_output:
+        typer.echo(json.dumps(payload, indent=2, default=str))
+    else:
+        _print_diff_report(payload)
+
+    if report.has_regressions:
+        raise typer.Exit(code=1)
 
 
 def _parse_fail_on(values: list[str]) -> dict[str, float]:
