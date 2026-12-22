@@ -90,3 +90,31 @@ def test_cli_ingest_and_export_report(tmp_path: Path) -> None:
     report = json.loads(report_path.read_text(encoding="utf-8"))
     assert report["summary"]["event_count"] == 2
     assert "latency_quantiles" in report
+    assert "roofline" in report
+    assert "flamegraph" in report
+    assert "copy_findings" in report
+
+
+def test_cli_roofline_and_flamegraph(tmp_path: Path) -> None:
+    fixtures = Path(__file__).resolve().parents[1] / "benchmarks" / "fixtures"
+    dataset = tmp_path / "dataset"
+    ingest = runner.invoke(
+        app,
+        ["ingest", str(fixtures / "pytorch_trace.json"), "--out", str(dataset), "--run-id", "pt"],
+    )
+    assert ingest.exit_code == 0
+
+    roof = runner.invoke(app, ["roofline", str(dataset), "--json"])
+    assert roof.exit_code == 0
+    payload = json.loads(roof.stdout)
+    assert payload["ridge_point"] > 0
+    assert any(r["bound"] == "compute" for r in payload["rows"])
+    assert any(f["kind"] == "small_copies" for f in payload["copy_findings"])
+
+    out_file = tmp_path / "flame.json"
+    graph = runner.invoke(app, ["flamegraph", str(dataset), "--out", str(out_file), "--no-json"])
+    assert graph.exit_code == 0
+    assert out_file.exists()
+    graph_payload = json.loads(out_file.read_text(encoding="utf-8"))
+    assert graph_payload["event_count"] == 13
+    assert graph_payload["root"] is not None
