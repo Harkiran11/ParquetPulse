@@ -81,21 +81,29 @@ def audit(
         ..., exists=True, readable=True, help="Parquet dataset directory or file"
     ),
     format: str = typer.Option("text", "--format", "-f", help="Output format: text|json|markdown"),
+    hardware: str = typer.Option("a100_80gb", "--hardware", help="Roofline hardware preset"),
     fail_on_error: bool = typer.Option(
         False, "--fail-on-error", help="Exit 1 when error-severity findings exist"
     ),
 ) -> None:
-    """Run diagnostics on a Parquet dataset."""
+    peak_flops, peak_bandwidth = preset_spec(hardware)
     con = open_events(data_path)
     try:
         summary = summarize_dataset(con)
         quantiles = latency_quantiles(con, group_by="event_name")
         skew_rows = partition_skew(con)
+        roofline = [
+            r.__dict__
+            for r in roofline_table(
+                con, peak_flops_tflops=peak_flops, peak_bandwidth_gbs=peak_bandwidth
+            )
+        ]
         findings = []
         findings.extend(find_latency_outliers(con))
         findings.extend(find_partition_skew(con))
         findings.extend(find_error_hotspots(con))
         findings.extend(find_host_device_stalls(con))
+        findings.extend(find_copy_inefficiencies(con))
     finally:
         con.close()
 
@@ -106,6 +114,7 @@ def audit(
         "summary": summary,
         "latency_quantiles": quantiles,
         "partition_skew": skew_rows,
+        "roofline": roofline,
         "file_report": {
             "file_count": file_report["file_count"],
             "total_rows": file_report["total_rows"],
@@ -345,6 +354,16 @@ def _print_text_report(report: dict[str, Any]) -> None:
         typer.echo("  (no events)")
 
     typer.echo("")
+    typer.echo("Roofline rows:")
+    for row in report["roofline"][:10]:
+        typer.echo(
+            f"  - {row['event_name']}: intensity={row['arithmetic_intensity']} "
+            f"bound={row['bound']} duration={row['duration_ms']}ms"
+        )
+    if not report["roofline"]:
+        typer.echo("  (no operator work estimates)")
+
+    typer.echo("")
     typer.echo("Findings:")
     if not report["findings"]:
         typer.echo("  - none")
@@ -374,6 +393,23 @@ def _render_markdown_report(report: dict[str, Any]) -> str:
     if not report["latency_quantiles"]:
         lines.append("| (none) | 0 | - | - | - | - |")
 
+    lines.extend(
+        [
+            "",
+            "## Roofline",
+            "",
+            "| Operator | Category | Intensity | Bound | Duration (ms) |",
+            "|---|---|---:|---|---:|",
+        ]
+    )
+    for row in report["roofline"][:15]:
+        lines.append(
+            f"| {row['event_name']} | {row['kernel_category']} | {row['arithmetic_intensity']} | "
+            f"{row['bound']} | {row['duration_ms']} |"
+        )
+    if not report["roofline"]:
+        lines.append("| (none) | - | - | - | - |")
+
     lines.extend(["", "## Findings", ""])
     if not report["findings"]:
         lines.append("- No findings.")
@@ -389,7 +425,7 @@ def _render_markdown_report(report: dict[str, Any]) -> str:
 def _print_diff_report(payload: dict[str, Any]) -> None:
     typer.echo("ParquetPulse Diff")
     typer.echo("=================")
-    typer.echo(f"Baseline: {payload['baseline_path']}")
+    typer.echo(f"Baseline:  {payload['baseline_path']}")
     typer.echo(f"Candidate: {payload['candidate_path']}")
     typer.echo("")
     if not payload["regressions"]:
