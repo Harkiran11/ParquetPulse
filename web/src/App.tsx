@@ -526,7 +526,7 @@ export function App() {
             <div>
               <h2 className="panel-title">Roofline classification</h2>
               <p className="panel-sub">
-                Arithmetic intensity against a {report.hardware || "a100_80gb"} ridge point of {ridge.toFixed(2)} FLOP/byte.
+                Arithmetic intensity against the {report.hardware || "a100_80gb"} ridge point of {ridge.toFixed(2)} FLOP/byte.
               </p>
             </div>
             <span className="pill">DuckDB SQL</span>
