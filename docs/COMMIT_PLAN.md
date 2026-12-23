@@ -1,10 +1,10 @@
-# Ongoing Commit Plan (after v0.1.0)
+# Next steps
 
-Use `scripts/daily_commit.sh plan` to view the next unchecked step and `scripts/daily_commit.sh commit` to create one clean commit.
+Use `scripts/daily_commit.sh plan` to see the next unchecked item and recent commits. The helper only guides interactive commits, it never writes commits on its own.
 
-- [ ] Add null-rate spike threshold to `diff.py` with `p99_pct`-style CLI override and regression tests
-- [ ] Stream NDJSON ingest in fixed-size chunks to reduce peak RSS on >1M events
-- [ ] Add checksum/manifest verification command (`parquetpulse verify`) for idempotency proof
-- [ ] Add Cloudflare Pages `wrangler.toml` and preview deployment docs
-- [ ] Add a `docs/TRADEOFFS.md` deep dive on codec choice and row-group sizing
-- [ ] Publish v0.1.1 release with updated BENCHMARKS.md after streaming ingest
+- [ ] Add null-rate spike threshold to `diff.py` with a CLI override and regression tests
+- [ ] Stream NDJSON ingest in fixed chunks to reduce peak RSS on datasets above 1M events
+- [ ] Add a `verify` command that checks manifest row counts against Parquet files
+- [ ] Add Cloudflare Pages config and preview deployment notes
+- [ ] Compare shape estimates against Nsight Systems or Neuron hardware counters on real workloads
+- [ ] Publish v0.1.1 after streaming ingest and add matching benchmarks

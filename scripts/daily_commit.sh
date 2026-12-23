@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# daily_commit.sh : honest, human-in-the-loop daily cadence helper.
+# daily_commit.sh: honest, human-in-the-loop daily cadence helper.
 # It never creates commits for you; it reminds you and guides a clean atomic commit.
 set -euo pipefail
 
