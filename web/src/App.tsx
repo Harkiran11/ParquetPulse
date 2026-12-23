@@ -358,30 +358,240 @@ export function App() {
           <div className="kpi-detail">{summary.min_ts ? String(summary.min_ts).slice(0, 19) : "-"}</div>
         </div>
         <div className="card kpi">
-          <div className="kpi-label">Errors</div>
-          <div className="kpi-value">{formatNumber(summary.error_count)}</div>
-          <div className="kpi-detail">from normalized status/error_code</div>
+          <div className="kpi-label">Memory Bound</div>
+          <div className="kpi-value">{formatNumber(memoryOps)}</div>
+          <div className="kpi-detail">operators below ridge</div>
+        </div>
+        <div className="card kpi">
+          <div className="kpi-label">Compute Bound</div>
+          <div className="kpi-value">{formatNumber(computeOps)}</div>
+          <div className="kpi-detail">ridge {ridge.toFixed(1)} FLOP/B</div>
+        </div>
+        <div className="card kpi">
+          <div className="kpi-label">Copies</div>
+          <div className="kpi-value">{formatCompact(totalCopyBytes, "B")}</div>
+          <div className="kpi-detail">{copyFindings.length} copy findings</div>
         </div>
         <div className="card kpi">
           <div className="kpi-label">Parquet Files</div>
           <div className="kpi-value">{formatNumber(report.files?.file_count || 0)}</div>
-          <div className="kpi-detail">{formatNumber(report.files?.total_rows || 0)} rows on disk</div>
-        </div>
-        <div className="card kpi">
-          <div className="kpi-label">Dataset Size</div>
-          <div className="kpi-value">{(report.files?.total_size_mb || 0).toFixed(2)}</div>
-          <div className="kpi-detail">MB total Parquet</div>
-        </div>
-        <div className="card kpi">
-          <div className="kpi-label">Codecs</div>
-          <div className="kpi-value" style={{ fontSize: 22 }}>
-            {(report.files?.codecs || []).join(", ") || "-"}
-          </div>
-          <div className="kpi-detail">from file metadata</div>
+          <div className="kpi-detail">{(report.files?.total_size_mb || 0).toFixed(3)} MB total</div>
         </div>
       </section>
 
+      <section className="card panel profiler-panel">
+        <div className="panel-header">
+          <div>
+            <h2 className="panel-title">Trace explorer</h2>
+            <p className="panel-sub">
+              Click a flame block to zoom into its subtree. Switch to the timeline to inspect track lanes
+              and copy transfers.
+            </p>
+          </div>
+          <div className="tab-row">
+            <button
+              className={activeTab === "flame" ? "tab active" : "tab"}
+              onClick={() => setActiveTab("flame")}
+            >
+              Flamegraph
+            </button>
+            <button
+              className={activeTab === "timeline" ? "tab active" : "tab"}
+              onClick={() => setActiveTab("timeline")}
+            >
+              Timeline
+            </button>
+          </div>
+        </div>
+
+        {activeTab === "flame" && (
+          <div>
+            <div className="toolbar">
+              <div className="breadcrumbs">
+                {focusTrail.map((node, index) => (
+                  <span key={node.id}>
+                    {index > 0 && <span className="crumb-sep">/</span>}
+                    <button className="crumb" onClick={() => setFocusId(node.id)}>
+                      {node.name}
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="legend">
+                <span className="legend-item"><i className="swatch compute" />compute</span>
+                <span className="legend-item"><i className="swatch memory" />memory</span>
+                <span className="legend-item"><i className="swatch copy" />copy</span>
+                <span className="legend-item"><i className="swatch host" />host</span>
+              </div>
+            </div>
+            {flameBars.length === 0 && <div className="empty">No flamegraph data in this report.</div>}
+            {flameBars.length > 0 && (
+              <div className="flame-canvas" style={{ height: Math.max(...flameBars.map((b) => b.row)) * 27 + 34 }}>
+                {flameBars.map((bar) => (
+                  <button
+                    key={`${bar.row}-${bar.node.id}`}
+                    className={`flame-bar ${nodeTone(bar.node, ridge)}`}
+                    style={{
+                      left: `${bar.left}%`,
+                      width: `max(${bar.width}%, 0.25%)`,
+                      top: `${bar.row * 27}px`,
+                    }}
+                    title={`${bar.node.name}\n${bar.node.category} / ${bar.node.track}\n${formatMs(bar.node.duration_ms)} inclusive, ${formatMs(bar.node.exclusive_ms)} exclusive\n${formatCompact(bar.node.flops)} FLOPs, ${formatCompact(bar.node.bytes_moved, "B")}`}
+                    onClick={() => setFocusId(bar.node.id)}
+                    onMouseEnter={() =>
+                      setHoverText(
+                        `${bar.node.name} | ${bar.node.category} | ${formatMs(bar.node.duration_ms)} | ${formatCompact(bar.node.bytes_moved, "B")}`,
+                      )
+                    }
+                    onMouseLeave={() => setHoverText(null)}
+                  >
+                    {bar.width > 4 ? bar.node.name : ""}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="hover-line">{hoverText || "Hover a block for details. Click to zoom into a subtree."}</div>
+          </div>
+        )}
+
+        {activeTab === "timeline" && (
+          <div>
+            <div className="toolbar">
+              <div className="breadcrumbs">
+                <span className="pill">{report.timeline?.length || 0} tracks</span>
+                <span className="meta-inline">window {formatMs(viewRange[0])} to {formatMs(viewRange[1])}</span>
+              </div>
+              <div className="button-row">
+                <button className="tab" onClick={() => zoomTimeline(0.5)}>Zoom in</button>
+                <button className="tab" onClick={() => zoomTimeline(2)}>Zoom out</button>
+                <button className="tab" onClick={() => setWindowRange(null)}>Reset</button>
+              </div>
+            </div>
+            <div className="timeline-axis">
+              {[0, 0.25, 0.5, 0.75, 1].map((fraction) => (
+                <span key={fraction} style={{ left: `${fraction * 100}%` }}>
+                  {formatMs(viewRange[0] + (viewRange[1] - viewRange[0]) * fraction)}
+                </span>
+              ))}
+            </div>
+            {(report.timeline || []).map((track) => (
+              <div className="timeline-lane" key={track.name}>
+                <div className="lane-label" title={track.name}>{track.name}</div>
+                <div className="lane-track">
+                  {track.events.map((event) => {
+                    const left = ((event.start_ms - viewRange[0]) / (viewRange[1] - viewRange[0])) * 100
+                    const width = (event.duration_ms / (viewRange[1] - viewRange[0])) * 100
+                    if (left > 100 || left + width < 0) return null
+                    const tone = event.copy_bytes > 0 || event.copy_direction
+                      ? "copy"
+                      : event.category === "gemm" || event.category === "conv" || event.category === "kernel"
+                        ? "compute"
+                        : "host"
+                    return (
+                      <button
+                        key={event.id}
+                        className={`timeline-bar ${tone}`}
+                        style={{
+                          left: `${Math.max(left, 0)}%`,
+                          width: `max(${Math.min(width, 100 - Math.max(left, 0))}%, 0.4%)`,
+                        }}
+                        title={`${event.name}\n${event.category}\nstart ${formatMs(event.start_ms)}, ${formatMs(event.duration_ms)}\n${formatCompact(event.copy_bytes || event.bytes_moved, "B")} ${event.copy_direction || ""}`}
+                        onMouseEnter={() =>
+                          setHoverText(
+                            `${event.name} | ${event.category} | start ${formatMs(event.start_ms)} | ${formatMs(event.duration_ms)}${event.copy_direction ? ` | ${event.copy_direction}` : ""}`,
+                          )
+                        }
+                        onMouseLeave={() => setHoverText(null)}
+                        onClick={() =>
+                          setWindowRange([
+                            Math.max(0, event.start_ms - event.duration_ms * 0.5),
+                            Math.min(timelineTotal, event.start_ms + event.duration_ms * 1.5),
+                          ])
+                        }
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+            {(report.timeline || []).length === 0 && <div className="empty">No timeline tracks in this report.</div>}
+            <div className="hover-line">{hoverText || "Click a bar to zoom into its time window."}</div>
+          </div>
+        )}
+      </section>
+
       <section className="grid main-grid">
+        <div className="card panel">
+          <div className="panel-header">
+            <div>
+              <h2 className="panel-title">Roofline classification</h2>
+              <p className="panel-sub">
+                Arithmetic intensity against a {report.hardware || "a100_80gb"} ridge point of {ridge.toFixed(2)} FLOP/byte.
+              </p>
+            </div>
+            <span className="pill">DuckDB SQL</span>
+          </div>
+          <div className="table-wrap roofline-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {(["event_name", "arithmetic_intensity", "bound", "duration_ms", "achieved_tflops", "achieved_gb_s"] as SortKey[]).map((key) => (
+                    <th
+                      key={key}
+                      className={key === "event_name" ? "" : "num sortable"}
+                      onClick={() => setSort(key)}
+                    >
+                      {key === "event_name" ? "Operator" : key === "arithmetic_intensity" ? "FLOP/B" : key === "bound" ? "Bound" : key === "duration_ms" ? "Duration (ms)" : key === "achieved_tflops" ? "TFLOPS" : "GB/s"}
+                      {sortKey === key ? (sortDesc ? " v" : " ^") : ""}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rooflineRows.map((row) => (
+                  <tr key={`${row.event_name}-${row.kernel_category}`}>
+                    <td className="mono" title={`${row.kernel_category}, n=${row.event_count}`}>{row.event_name}</td>
+                    <td className="num">{row.arithmetic_intensity.toFixed(2)}</td>
+                    <td className="num"><span className={`bound ${row.bound}`}>{row.bound}</span></td>
+                    <td className="num">{row.duration_ms.toFixed(3)}</td>
+                    <td className="num">{row.achieved_tflops.toFixed(3)}</td>
+                    <td className="num">{row.achieved_gb_s.toFixed(2)}</td>
+                  </tr>
+                ))}
+                {rooflineRows.length === 0 && (
+                  <tr><td colSpan={6} className="empty">No operator work estimates in this report.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="card panel">
+          <div className="panel-header">
+            <div>
+              <h2 className="panel-title">Copy findings</h2>
+              <p className="panel-sub">Inefficient host to device transfers and small packet patterns.</p>
+            </div>
+            <span className={`pill ${copyFindings.length > 0 ? "warn" : ""}`}>
+              {copyFindings.length} findings
+            </span>
+          </div>
+          <div className="findings">
+            {copyFindings.length === 0 && <div className="empty">No copy inefficiencies detected.</div>}
+            {copyFindings.map((f, i) => (
+              <div className="finding warn" key={`${f.kind}-${i}`}>
+                <div className="finding-top">
+                  <span className="severity warning">{f.severity}</span>
+                  <span className="finding-kind">{f.kind}</span>
+                </div>
+                <div className="finding-msg">{f.message}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="grid two-col">
         <div className="card panel">
           <div className="panel-header">
             <div>

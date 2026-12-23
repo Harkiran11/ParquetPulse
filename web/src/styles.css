@@ -205,4 +205,6 @@ tr:hover td { background: #fafcf9; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bar-row { grid-template-columns: 1fr; gap: 4px; }
   .bar-value { text-align: left; }
+  .timeline-axis, .timeline-lane { margin-left: 0; }
+  .timeline-lane { grid-template-columns: 84px 1fr; }
 }
