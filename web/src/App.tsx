@@ -15,6 +15,7 @@ type Finding = {
   severity: "warning" | "error" | string
   message: string
   subject?: string | null
+  details?: Record<string, unknown> | null
 }
 
 type FileInfo = {
@@ -35,9 +36,67 @@ type DiffRegression = {
   message: string
 }
 
+type RooflineRow = {
+  event_name: string
+  kernel_category: string
+  event_count: number
+  duration_ms: number
+  flops: number
+  bytes_moved: number
+  arithmetic_intensity: number
+  ridge_point: number
+  achieved_tflops: number
+  achieved_gb_s: number
+  bound: string
+}
+
+type FlameNode = {
+  id: string
+  name: string
+  category: string
+  track: string
+  depth: number
+  start_ms: number
+  duration_ms: number
+  exclusive_ms: number
+  flops: number
+  bytes_moved: number
+  copy_bytes: number
+  copy_direction: string | null
+  children: FlameNode[]
+}
+
+type TimelineEvent = {
+  id: string
+  name: string
+  category: string
+  start_ms: number
+  duration_ms: number
+  bytes_moved: number
+  copy_bytes: number
+  copy_direction: string | null
+}
+
+type TimelineTrack = {
+  name: string
+  event_count: number
+  total_ms: number
+  events: TimelineEvent[]
+}
+
+type Flamegraph = {
+  name: string
+  event_count: number
+  total_ms: number
+  max_depth: number
+  root: FlameNode | null
+  tracks: TimelineTrack[]
+}
+
 type Report = {
   label?: string
   dataset?: string
+  hardware?: string
   summary: {
     event_count: number
     run_count: number
@@ -49,6 +108,10 @@ type Report = {
   runs?: Array<Record<string, unknown>>
   latency_quantiles: QuantileRow[]
   partition_skew?: Array<Record<string, unknown>>
+  roofline?: RooflineRow[]
+  copy_findings?: Finding[]
+  flamegraph?: Flamegraph
+  timeline?: TimelineTrack[]
   findings: Finding[]
   files: {
     file_count: number
@@ -65,14 +128,31 @@ type Report = {
   } | null
 }
 
+type LayoutBar = {
+  node: FlameNode
+  left: number
+  width: number
+  row: number
+}
+
+type SortKey = "duration_ms" | "arithmetic_intensity" | "achieved_tflops" | "achieved_gb_s" | "event_name" | "bound"
+
 function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "-"
   return new Intl.NumberFormat("en-US").format(value)
 }
 
+function formatCompact(value: number | null | undefined, suffix = ""): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "-"
+  if (value >= 1e9) return `${(value / 1e9).toFixed(2)} G${suffix}`
+  if (value >= 1e6) return `${(value / 1e6).toFixed(2)} M${suffix}`
+  if (value >= 1e3) return `${(value / 1e3).toFixed(1)} K${suffix}`
+  return `${value.toFixed(value < 10 ? 2 : 0)}${suffix}`
+}
+
 function formatMs(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "-"
-  return `${value.toFixed(1)} ms`
+  return `${value.toFixed(3)} ms`
 }
 
 function formatDelta(value: number | null | undefined): string {
@@ -81,20 +161,52 @@ function formatDelta(value: number | null | undefined): string {
   return `${sign}${value.toFixed(2)}%`
 }
 
-function severityClass(severity: string): string {
-  if (severity === "error") return "error"
-  if (severity === "warning") return "warn"
-  return ""
-}
-
 function shortPath(path: string): string {
   const parts = path.split("/")
   return parts.length > 3 ? `.../${parts.slice(-3).join("/")}` : path
 }
 
+function nodeTone(node: FlameNode, ridge: number): string {
+  if (node.copy_bytes > 0 || node.copy_direction) return "copy"
+  if (node.flops > 0 && node.bytes_moved > 0) {
+    return node.flops / node.bytes_moved >= ridge ? "compute" : "memory"
+  }
+  if (node.category === "kernel" || node.category === "gemm" || node.category === "conv") return "compute"
+  return "host"
+}
+
+function layoutFlame(root: FlameNode, out: LayoutBar[], left = 0, width = 100, row = 0): void {
+  if (row > 8 || width < 0.15) return
+  out.push({ node: root, left, width, row })
+  const total = root.children.reduce((sum, child) => sum + child.duration_ms, 0)
+  if (total <= 0) return
+  let cursor = left
+  for (const child of root.children) {
+    const childWidth = (child.duration_ms / total) * width
+    layoutFlame(child, out, cursor, childWidth, row + 1)
+    cursor += childWidth
+  }
+}
+
+function findNode(root: FlameNode | null, id: string): FlameNode | null {
+  if (!root) return null
+  if (root.id === id) return root
+  for (const child of root.children) {
+    const match = findNode(child, id)
+    if (match) return match
+  }
+  return null
+}
+
 export function App() {
   const [report, setReport] = useState<Report | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [focusId, setFocusId] = useState<string | null>(null)
+  const [hoverText, setHoverText] = useState<string | null>(null)
+  const [windowRange, setWindowRange] = useState<[number, number] | null>(null)
+  const [sortKey, setSortKey] = useState<SortKey>("duration_ms")
+  const [sortDesc, setSortDesc] = useState(true)
+  const [activeTab, setActiveTab] = useState<"flame" | "timeline">("flame")
 
   useEffect(() => {
     const url = new URL("report.json", window.location.href).toString()
@@ -113,6 +225,48 @@ export function App() {
     if (!report?.latency_quantiles?.length) return 1
     return Math.max(...report.latency_quantiles.map((r) => r.p99_ms || 0), 1)
   }, [report])
+
+  const ridge = report?.roofline?.[0]?.ridge_point ?? 153.02
+  const timelineTotal = report?.flamegraph?.total_ms ?? 0
+  const viewRange = windowRange ?? [0, timelineTotal || 1]
+
+  const flameBars = useMemo(() => {
+    if (!report?.flamegraph?.root) return []
+    const focus = findNode(report.flamegraph.root, focusId ?? "") ?? report.flamegraph.root
+    const bars: LayoutBar[] = []
+    layoutFlame(focus, bars)
+    return bars
+  }, [report, focusId])
+
+  const focusTrail = useMemo(() => {
+    if (!report?.flamegraph?.root) return []
+    const trail: FlameNode[] = []
+    const walk = (node: FlameNode, target: string | null): boolean => {
+      trail.push(node)
+      if (target === null || node.id === target) return true
+      for (const child of node.children) {
+        if (walk(child, target)) return true
+      }
+      trail.pop()
+      return false
+    }
+    const found = walk(report.flamegraph.root, focusId)
+    if (!found) return [report.flamegraph.root]
+    return trail
+  }, [report, focusId])
+
+  const rooflineRows = useMemo(() => {
+    const rows = [...(report?.roofline ?? [])]
+    rows.sort((a, b) => {
+      const left = a[sortKey]
+      const right = b[sortKey]
+      const cmp = typeof left === "number" && typeof right === "number"
+        ? left - right
+        : String(left).localeCompare(String(right))
+      return sortDesc ? -cmp : cmp
+    })
+    return rows
+  }, [report, sortKey, sortDesc])
 
   if (error) {
     return (
@@ -144,18 +298,40 @@ export function App() {
     .sort((a, b) => (b.p99_ms || 0) - (a.p99_ms || 0))
     .slice(0, 8)
   const findings = report.findings || []
+  const copyFindings = report.copy_findings || []
   const errorCount = findings.filter((f) => f.severity === "error").length
   const warnCount = findings.filter((f) => f.severity === "warning").length
+  const memoryOps = (report.roofline || []).filter((r) => r.bound === "memory").length
+  const computeOps = (report.roofline || []).filter((r) => r.bound === "compute").length
+  const totalCopyBytes = (report.roofline || []).reduce((sum, r) => sum + (r.kernel_category === "copy" ? r.bytes_moved : 0), 0)
+
+  const setSort = (key: SortKey) => {
+    if (sortKey === key) setSortDesc(!sortDesc)
+    else {
+      setSortKey(key)
+      setSortDesc(true)
+    }
+  }
+
+  const zoomTimeline = (factor: number) => {
+    const [start, end] = viewRange
+    const span = end - start
+    const center = (start + end) / 2
+    const nextSpan = Math.max(span * factor, 0.02)
+    const nextStart = Math.max(0, center - nextSpan / 2)
+    const nextEnd = Math.min(timelineTotal || nextSpan, nextStart + nextSpan)
+    setWindowRange([nextStart, Math.max(nextEnd, nextStart + 0.02)])
+  }
 
   return (
     <div className="page">
       <header className="topbar">
         <div>
-          <div className="eyebrow">ParquetPulse / Static Observability Report</div>
+          <div className="eyebrow">ParquetPulse / Trace to Roofline Viewer</div>
           <h1>{report.label || "Pipeline Trace Report"}</h1>
           <p className="subtitle">
-            DuckDB + Parquet diagnostics for pipeline traces. This view is generated from a static JSON
-            artifact, so it loads instantly on GitHub Pages or Cloudflare Pages with no backend.
+            DuckDB queries over normalized PyTorch and Neuron traces. Flamegraph, timeline,
+            roofline classification, and copy findings all come from a static JSON artifact.
           </p>
         </div>
         <div className="meta">
