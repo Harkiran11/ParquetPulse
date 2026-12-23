@@ -1,128 +1,1656 @@
 {
-  "label": "ParquetPulse Sample Report",
-  "dataset": "benchmarks/demo_data/candidate",
+  "label": "PyTorch and Neuron Trace Report",
+  "dataset": "/tmp/pp_demo",
+  "hardware": "a100_80gb",
   "summary": {
-    "event_count": 3000,
-    "run_count": 1,
-    "event_name_count": 4,
-    "error_count": 65,
-    "min_ts": "2026-11-20 05:00:00-05",
-    "max_ts": "2026-11-20 05:01:01.91303-05"
+    "event_count": 28,
+    "run_count": 2,
+    "event_name_count": 16,
+    "error_count": 0,
+    "min_ts": "2026-11-20 12:40:00+00",
+    "max_ts": "2026-11-20 12:40:00.006+00"
   },
   "runs": [
     {
-      "run_id": "run_candidate",
-      "event_count": 3000,
-      "error_count": 65,
-      "p50_ms": 70.183,
-      "p95_ms": 115.583,
-      "p99_ms": 2009.075,
-      "min_ts": "2026-11-20 05:00:00-05",
-      "max_ts": "2026-11-20 05:01:01.91303-05"
+      "run_id": "neuron_inference_step",
+      "event_count": 15,
+      "error_count": 0,
+      "p50_ms": 0.3,
+      "p95_ms": 4.25,
+      "p99_ms": 5.65,
+      "min_ts": "2026-11-20 12:40:00+00",
+      "max_ts": "2026-11-20 12:40:00.006+00"
+    },
+    {
+      "run_id": "pytorch_train_step",
+      "event_count": 13,
+      "error_count": 0,
+      "p50_ms": 0.18,
+      "p95_ms": 3.64,
+      "p99_ms": 4.888,
+      "min_ts": "2026-11-20 12:40:00+00",
+      "max_ts": "2026-11-20 12:40:00.0052+00"
     }
   ],
   "latency_quantiles": [
     {
-      "group_key": "extract_step",
-      "event_count": 750,
-      "avg_ms": 201.383,
-      "p50_ms": 71.852,
-      "p95_ms": 119.902,
-      "p99_ms": 3624.121,
-      "max_ms": 3973.58
+      "group_key": "PROFILE_SUMMARY",
+      "event_count": 1,
+      "avg_ms": 6.0,
+      "p50_ms": 6.0,
+      "p95_ms": 6.0,
+      "p99_ms": 6.0,
+      "max_ms": 6.0,
+      "total_flops": 0.0,
+      "total_bytes": 0
     },
     {
-      "group_key": "load_step",
-      "event_count": 750,
-      "avg_ms": 69.488,
-      "p50_ms": 69.227,
-      "p95_ms": 114.299,
-      "p99_ms": 119.061,
-      "max_ms": 119.875
+      "group_key": "train_step",
+      "event_count": 1,
+      "avg_ms": 5.2,
+      "p50_ms": 5.2,
+      "p95_ms": 5.2,
+      "p99_ms": 5.2,
+      "max_ms": 5.2,
+      "total_flops": 0.0,
+      "total_bytes": 0
     },
     {
-      "group_key": "transform_step",
-      "event_count": 750,
-      "avg_ms": 70.099,
-      "p50_ms": 71.183,
-      "p95_ms": 113.997,
-      "p99_ms": 118.791,
-      "max_ms": 119.978
+      "group_key": "DMA_H2D",
+      "event_count": 7,
+      "avg_ms": 0.664,
+      "p50_ms": 0.05,
+      "p95_ms": 2.72,
+      "p99_ms": 3.344,
+      "max_ms": 3.5,
+      "total_flops": 0.0,
+      "total_bytes": 10813440
     },
     {
-      "group_key": "validate_step",
-      "event_count": 750,
-      "avg_ms": 69.985,
-      "p50_ms": 68.371,
-      "p95_ms": 114.443,
-      "p99_ms": 118.6,
-      "max_ms": 119.526
+      "group_key": "aten::copy_",
+      "event_count": 1,
+      "avg_ms": 2.6,
+      "p50_ms": 2.6,
+      "p95_ms": 2.6,
+      "p99_ms": 2.6,
+      "max_ms": 2.6,
+      "total_flops": 0.0,
+      "total_bytes": 0
+    },
+    {
+      "group_key": "Memcpy HtoD",
+      "event_count": 6,
+      "avg_ms": 0.375,
+      "p50_ms": 0.03,
+      "p95_ms": 1.583,
+      "p99_ms": 1.997,
+      "max_ms": 2.1,
+      "total_flops": 0.0,
+      "total_bytes": 8716288
+    },
+    {
+      "group_key": "MATMUL_F16",
+      "event_count": 2,
+      "avg_ms": 1.6,
+      "p50_ms": 1.6,
+      "p95_ms": 1.96,
+      "p99_ms": 1.992,
+      "max_ms": 2.0,
+      "total_flops": 2684354560.0,
+      "total_bytes": 9437184
+    },
+    {
+      "group_key": "aten::linear",
+      "event_count": 1,
+      "avg_ms": 1.2,
+      "p50_ms": 1.2,
+      "p95_ms": 1.2,
+      "p99_ms": 1.2,
+      "max_ms": 1.2,
+      "total_flops": 2147483648.0,
+      "total_bytes": 6291456
+    },
+    {
+      "group_key": "ampere_gemm_f16",
+      "event_count": 1,
+      "avg_ms": 0.9,
+      "p50_ms": 0.9,
+      "p95_ms": 0.9,
+      "p99_ms": 0.9,
+      "max_ms": 0.9,
+      "total_flops": 2147483648.0,
+      "total_bytes": 6291456
+    },
+    {
+      "group_key": "VECTOR_ADD",
+      "event_count": 1,
+      "avg_ms": 0.6,
+      "p50_ms": 0.6,
+      "p95_ms": 0.6,
+      "p99_ms": 0.6,
+      "max_ms": 0.6,
+      "total_flops": 16384.0,
+      "total_bytes": 393216
+    },
+    {
+      "group_key": "DMA_D2H",
+      "event_count": 1,
+      "avg_ms": 0.5,
+      "p50_ms": 0.5,
+      "p95_ms": 0.5,
+      "p99_ms": 0.5,
+      "max_ms": 0.5,
+      "total_flops": 0.0,
+      "total_bytes": 1048576
+    },
+    {
+      "group_key": "aten::relu",
+      "event_count": 1,
+      "avg_ms": 0.3,
+      "p50_ms": 0.3,
+      "p95_ms": 0.3,
+      "p99_ms": 0.3,
+      "max_ms": 0.3,
+      "total_flops": 1048576.0,
+      "total_bytes": 6291456
+    },
+    {
+      "group_key": "RELU",
+      "event_count": 1,
+      "avg_ms": 0.3,
+      "p50_ms": 0.3,
+      "p95_ms": 0.3,
+      "p99_ms": 0.3,
+      "max_ms": 0.3,
+      "total_flops": 16384.0,
+      "total_bytes": 393216
+    },
+    {
+      "group_key": "vectorized_relu",
+      "event_count": 1,
+      "avg_ms": 0.18,
+      "p50_ms": 0.18,
+      "p95_ms": 0.18,
+      "p99_ms": 0.18,
+      "max_ms": 0.18,
+      "total_flops": 1048576.0,
+      "total_bytes": 6291456
+    },
+    {
+      "group_key": "WAIT_DMA",
+      "event_count": 1,
+      "avg_ms": 0.1,
+      "p50_ms": 0.1,
+      "p95_ms": 0.1,
+      "p99_ms": 0.1,
+      "max_ms": 0.1,
+      "total_flops": 0.0,
+      "total_bytes": 0
+    },
+    {
+      "group_key": "SIGNAL_SEMAPHORE",
+      "event_count": 1,
+      "avg_ms": 0.1,
+      "p50_ms": 0.1,
+      "p95_ms": 0.1,
+      "p99_ms": 0.1,
+      "max_ms": 0.1,
+      "total_flops": 0.0,
+      "total_bytes": 0
+    },
+    {
+      "group_key": "cudaLaunchKernel",
+      "event_count": 1,
+      "avg_ms": 0.08,
+      "p50_ms": 0.08,
+      "p95_ms": 0.08,
+      "p99_ms": 0.08,
+      "max_ms": 0.08,
+      "total_flops": 0.0,
+      "total_bytes": 0
     }
   ],
   "partition_skew": [
     {
-      "run_id": "run_candidate",
+      "run_id": "neuron_inference_step",
       "event_date": "2026-11-20",
-      "row_count": 3000,
-      "distinct_events": 4,
-      "mb_out": 94.999
+      "row_count": 15,
+      "distinct_events": 8,
+      "mb_out": 0.0
+    },
+    {
+      "run_id": "pytorch_train_step",
+      "event_date": "2026-11-20",
+      "row_count": 13,
+      "distinct_events": 8,
+      "mb_out": 0.0
+    }
+  ],
+  "roofline": [
+    {
+      "event_name": "DMA_H2D",
+      "kernel_category": "copy",
+      "event_count": 7,
+      "duration_ms": 4.65,
+      "flops": 0.0,
+      "bytes_moved": 10813440.0,
+      "arithmetic_intensity": 0.0,
+      "ridge_point": 153.0162,
+      "achieved_tflops": 0.0,
+      "achieved_gb_s": 2.3255,
+      "bound": "memory"
+    },
+    {
+      "event_name": "MATMUL_F16",
+      "kernel_category": "instruction",
+      "event_count": 2,
+      "duration_ms": 3.2,
+      "flops": 2684354560.0,
+      "bytes_moved": 9437184.0,
+      "arithmetic_intensity": 284.4444,
+      "ridge_point": 153.0162,
+      "achieved_tflops": 0.8389,
+      "achieved_gb_s": 2.9491,
+      "bound": "compute"
+    },
+    {
+      "event_name": "aten::copy_",
+      "kernel_category": "copy",
+      "event_count": 1,
+      "duration_ms": 2.6,
+      "flops": 0.0,
+      "bytes_moved": 0.0,
+      "arithmetic_intensity": 0.0,
+      "ridge_point": 153.01618440411966,
+      "achieved_tflops": 0.0,
+      "achieved_gb_s": 0.0,
+      "bound": "unknown"
+    },
+    {
+      "event_name": "Memcpy HtoD",
+      "kernel_category": "copy",
+      "event_count": 6,
+      "duration_ms": 2.25,
+      "flops": 0.0,
+      "bytes_moved": 8716288.0,
+      "arithmetic_intensity": 0.0,
+      "ridge_point": 153.0162,
+      "achieved_tflops": 0.0,
+      "achieved_gb_s": 3.8739,
+      "bound": "memory"
+    },
+    {
+      "event_name": "aten::linear",
+      "kernel_category": "gemm",
+      "event_count": 1,
+      "duration_ms": 1.2,
+      "flops": 2147483648.0,
+      "bytes_moved": 6291456.0,
+      "arithmetic_intensity": 341.3333,
+      "ridge_point": 153.0162,
+      "achieved_tflops": 1.7896,
+      "achieved_gb_s": 5.2429,
+      "bound": "compute"
+    },
+    {
+      "event_name": "ampere_gemm_f16",
+      "kernel_category": "gemm",
+      "event_count": 1,
+      "duration_ms": 0.9,
+      "flops": 2147483648.0,
+      "bytes_moved": 6291456.0,
+      "arithmetic_intensity": 341.3333,
+      "ridge_point": 153.0162,
+      "achieved_tflops": 2.3861,
+      "achieved_gb_s": 6.9905,
+      "bound": "compute"
+    },
+    {
+      "event_name": "VECTOR_ADD",
+      "kernel_category": "instruction",
+      "event_count": 1,
+      "duration_ms": 0.6,
+      "flops": 16384.0,
+      "bytes_moved": 393216.0,
+      "arithmetic_intensity": 0.0417,
+      "ridge_point": 153.0162,
+      "achieved_tflops": 0.0,
+      "achieved_gb_s": 0.6554,
+      "bound": "memory"
+    },
+    {
+      "event_name": "DMA_D2H",
+      "kernel_category": "copy",
+      "event_count": 1,
+      "duration_ms": 0.5,
+      "flops": 0.0,
+      "bytes_moved": 1048576.0,
+      "arithmetic_intensity": 0.0,
+      "ridge_point": 153.0162,
+      "achieved_tflops": 0.0,
+      "achieved_gb_s": 2.0972,
+      "bound": "memory"
+    },
+    {
+      "event_name": "aten::relu",
+      "kernel_category": "elementwise",
+      "event_count": 1,
+      "duration_ms": 0.3,
+      "flops": 1048576.0,
+      "bytes_moved": 6291456.0,
+      "arithmetic_intensity": 0.1667,
+      "ridge_point": 153.0162,
+      "achieved_tflops": 0.0035,
+      "achieved_gb_s": 20.9715,
+      "bound": "memory"
+    },
+    {
+      "event_name": "RELU",
+      "kernel_category": "instruction",
+      "event_count": 1,
+      "duration_ms": 0.3,
+      "flops": 16384.0,
+      "bytes_moved": 393216.0,
+      "arithmetic_intensity": 0.0417,
+      "ridge_point": 153.0162,
+      "achieved_tflops": 0.0001,
+      "achieved_gb_s": 1.3107,
+      "bound": "memory"
+    },
+    {
+      "event_name": "vectorized_relu",
+      "kernel_category": "elementwise",
+      "event_count": 1,
+      "duration_ms": 0.18,
+      "flops": 1048576.0,
+      "bytes_moved": 6291456.0,
+      "arithmetic_intensity": 0.1667,
+      "ridge_point": 153.0162,
+      "achieved_tflops": 0.0058,
+      "achieved_gb_s": 34.9525,
+      "bound": "memory"
+    },
+    {
+      "event_name": "SIGNAL_SEMAPHORE",
+      "kernel_category": "cc_op",
+      "event_count": 1,
+      "duration_ms": 0.1,
+      "flops": 0.0,
+      "bytes_moved": 0.0,
+      "arithmetic_intensity": 0.0,
+      "ridge_point": 153.01618440411966,
+      "achieved_tflops": 0.0,
+      "achieved_gb_s": 0.0,
+      "bound": "unknown"
+    },
+    {
+      "event_name": "WAIT_DMA",
+      "kernel_category": "copy",
+      "event_count": 1,
+      "duration_ms": 0.1,
+      "flops": 0.0,
+      "bytes_moved": 0.0,
+      "arithmetic_intensity": 0.0,
+      "ridge_point": 153.01618440411966,
+      "achieved_tflops": 0.0,
+      "achieved_gb_s": 0.0,
+      "bound": "unknown"
+    }
+  ],
+  "copy_findings": [
+    {
+      "kind": "low_copy_bandwidth",
+      "severity": "warning",
+      "message": "h2d achieved 2.83 GB/s across 13 copies",
+      "subject": "h2d",
+      "details": {
+        "bandwidth_gbs": 2.83,
+        "total_bytes": 19529728.0,
+        "total_ms": 6.9
+      }
+    },
+    {
+      "kind": "small_copies",
+      "severity": "warning",
+      "message": "10/13 h2d transfers are below 1 MB",
+      "subject": "h2d",
+      "details": {
+        "small_copies": 10,
+        "copy_count": 13
+      }
+    },
+    {
+      "kind": "low_copy_bandwidth",
+      "severity": "warning",
+      "message": "d2h achieved 2.10 GB/s across 1 copies",
+      "subject": "d2h",
+      "details": {
+        "bandwidth_gbs": 2.097,
+        "total_bytes": 1048576.0,
+        "total_ms": 0.5
+      }
+    }
+  ],
+  "flamegraph": {
+    "name": "trace",
+    "event_count": 28,
+    "total_ms": 6.0,
+    "max_depth": 2,
+    "root": {
+      "id": "__root__",
+      "name": "trace",
+      "category": "root",
+      "track": "all",
+      "depth": 0,
+      "start_ms": 0.0,
+      "duration_ms": 6.0,
+      "exclusive_ms": 0.0,
+      "flops": 6981451776.0,
+      "bytes_moved": 55967744,
+      "copy_bytes": 20578304,
+      "copy_direction": null,
+      "children": [
+        {
+          "id": "neuron_inference_step::neuron-15",
+          "name": "PROFILE_SUMMARY",
+          "category": "summary",
+          "track": "system",
+          "depth": 1,
+          "start_ms": 0.0,
+          "duration_ms": 6.0,
+          "exclusive_ms": 6.0,
+          "flops": 0.0,
+          "bytes_moved": 0,
+          "copy_bytes": 0,
+          "copy_direction": null,
+          "children": []
+        },
+        {
+          "id": "pytorch_train_step::1",
+          "name": "train_step",
+          "category": "user_annotation",
+          "track": "annotation",
+          "depth": 1,
+          "start_ms": 0.0,
+          "duration_ms": 5.2,
+          "exclusive_ms": 5.2,
+          "flops": 0.0,
+          "bytes_moved": 0,
+          "copy_bytes": 0,
+          "copy_direction": null,
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::2",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "track": "dma_0",
+          "depth": 1,
+          "start_ms": 1.0,
+          "duration_ms": 3.5,
+          "exclusive_ms": 3.5,
+          "flops": 0.0,
+          "bytes_moved": 8388608,
+          "copy_bytes": 8388608,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "pytorch_train_step::20",
+          "name": "aten::copy_",
+          "category": "copy",
+          "track": "cpu",
+          "depth": 1,
+          "start_ms": 1.5,
+          "duration_ms": 2.6,
+          "exclusive_ms": 0.5,
+          "flops": 0.0,
+          "bytes_moved": 8388608,
+          "copy_bytes": 8388608,
+          "copy_direction": null,
+          "children": [
+            {
+              "id": "pytorch_train_step::21",
+              "name": "Memcpy HtoD",
+              "category": "copy",
+              "track": "copy",
+              "depth": 2,
+              "start_ms": 1.6001,
+              "duration_ms": 2.1,
+              "exclusive_ms": 2.1,
+              "flops": 0.0,
+              "bytes_moved": 8388608,
+              "copy_bytes": 8388608,
+              "copy_direction": "h2d",
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "neuron_inference_step::1024",
+          "name": "MATMUL_F16",
+          "category": "instruction",
+          "track": "engine_0",
+          "depth": 1,
+          "start_ms": 0.0,
+          "duration_ms": 2.0,
+          "exclusive_ms": 2.0,
+          "flops": 2147483648.0,
+          "bytes_moved": 6291456,
+          "copy_bytes": 0,
+          "copy_direction": null,
+          "children": []
+        },
+        {
+          "id": "pytorch_train_step::10",
+          "name": "aten::linear",
+          "category": "gemm",
+          "track": "cpu",
+          "depth": 1,
+          "start_ms": 0.0999,
+          "duration_ms": 1.3001,
+          "exclusive_ms": 0.3201,
+          "flops": 4294967296.0,
+          "bytes_moved": 12582912,
+          "copy_bytes": 0,
+          "copy_direction": null,
+          "children": [
+            {
+              "id": "pytorch_train_step::11",
+              "name": "cudaLaunchKernel",
+              "category": "cuda_runtime",
+              "track": "runtime",
+              "depth": 2,
+              "start_ms": 0.3,
+              "duration_ms": 0.08,
+              "exclusive_ms": 0.08,
+              "flops": 0.0,
+              "bytes_moved": 0,
+              "copy_bytes": 0,
+              "copy_direction": null,
+              "children": []
+            },
+            {
+              "id": "pytorch_train_step::12",
+              "name": "ampere_gemm_f16",
+              "category": "gemm",
+              "track": "gpu_kernel",
+              "depth": 2,
+              "start_ms": 0.5,
+              "duration_ms": 0.9,
+              "exclusive_ms": 0.9,
+              "flops": 2147483648.0,
+              "bytes_moved": 6291456,
+              "copy_bytes": 0,
+              "copy_direction": null,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "neuron_inference_step::1536",
+          "name": "MATMUL_F16",
+          "category": "instruction",
+          "track": "engine_1",
+          "depth": 1,
+          "start_ms": 2.0,
+          "duration_ms": 1.2,
+          "exclusive_ms": 1.2,
+          "flops": 536870912.0,
+          "bytes_moved": 3145728,
+          "copy_bytes": 0,
+          "copy_direction": null,
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::1",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "track": "dma_0",
+          "depth": 1,
+          "start_ms": 0.0999,
+          "duration_ms": 0.9,
+          "exclusive_ms": 0.9,
+          "flops": 0.0,
+          "bytes_moved": 2097152,
+          "copy_bytes": 2097152,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::2048",
+          "name": "VECTOR_ADD",
+          "category": "instruction",
+          "track": "engine_0",
+          "depth": 1,
+          "start_ms": 3.2,
+          "duration_ms": 0.6,
+          "exclusive_ms": 0.6,
+          "flops": 16384.0,
+          "bytes_moved": 393216,
+          "copy_bytes": 0,
+          "copy_direction": null,
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::3",
+          "name": "DMA_D2H",
+          "category": "copy",
+          "track": "dma_0",
+          "depth": 1,
+          "start_ms": 4.5,
+          "duration_ms": 0.5,
+          "exclusive_ms": 0.5,
+          "flops": 0.0,
+          "bytes_moved": 1048576,
+          "copy_bytes": 1048576,
+          "copy_direction": "d2h",
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::2560",
+          "name": "RELU",
+          "category": "instruction",
+          "track": "engine_1",
+          "depth": 1,
+          "start_ms": 3.7998,
+          "duration_ms": 0.3,
+          "exclusive_ms": 0.3,
+          "flops": 16384.0,
+          "bytes_moved": 393216,
+          "copy_bytes": 0,
+          "copy_direction": null,
+          "children": []
+        },
+        {
+          "id": "pytorch_train_step::30",
+          "name": "aten::relu",
+          "category": "elementwise",
+          "track": "cpu",
+          "depth": 1,
+          "start_ms": 4.2,
+          "duration_ms": 0.3,
+          "exclusive_ms": 0.12,
+          "flops": 2097152.0,
+          "bytes_moved": 12582912,
+          "copy_bytes": 0,
+          "copy_direction": null,
+          "children": [
+            {
+              "id": "pytorch_train_step::31",
+              "name": "vectorized_relu",
+              "category": "elementwise",
+              "track": "gpu_kernel",
+              "depth": 2,
+              "start_ms": 4.3,
+              "duration_ms": 0.18,
+              "exclusive_ms": 0.18,
+              "flops": 1048576.0,
+              "bytes_moved": 6291456,
+              "copy_bytes": 0,
+              "copy_direction": null,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "neuron_inference_step::neuron-1",
+          "name": "WAIT_DMA",
+          "category": "copy",
+          "track": "cc_0",
+          "depth": 1,
+          "start_ms": 4.2,
+          "duration_ms": 0.1,
+          "exclusive_ms": 0.1,
+          "flops": 0.0,
+          "bytes_moved": 0,
+          "copy_bytes": 0,
+          "copy_direction": "d2d",
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::neuron-2",
+          "name": "SIGNAL_SEMAPHORE",
+          "category": "cc_op",
+          "track": "cc_0",
+          "depth": 1,
+          "start_ms": 4.3,
+          "duration_ms": 0.1,
+          "exclusive_ms": 0.1,
+          "flops": 0.0,
+          "bytes_moved": 0,
+          "copy_bytes": 0,
+          "copy_direction": null,
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::4",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "track": "dma_0",
+          "depth": 1,
+          "start_ms": 5.0,
+          "duration_ms": 0.05,
+          "exclusive_ms": 0.05,
+          "flops": 0.0,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::5",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "track": "dma_0",
+          "depth": 1,
+          "start_ms": 5.2,
+          "duration_ms": 0.05,
+          "exclusive_ms": 0.05,
+          "flops": 0.0,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::6",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "track": "dma_0",
+          "depth": 1,
+          "start_ms": 5.3999,
+          "duration_ms": 0.05,
+          "exclusive_ms": 0.05,
+          "flops": 0.0,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::7",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "track": "dma_0",
+          "depth": 1,
+          "start_ms": 5.6001,
+          "duration_ms": 0.05,
+          "exclusive_ms": 0.05,
+          "flops": 0.0,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "neuron_inference_step::8",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "track": "dma_0",
+          "depth": 1,
+          "start_ms": 5.8,
+          "duration_ms": 0.05,
+          "exclusive_ms": 0.05,
+          "flops": 0.0,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "pytorch_train_step::40",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "track": "copy",
+          "depth": 1,
+          "start_ms": 4.6001,
+          "duration_ms": 0.03,
+          "exclusive_ms": 0.03,
+          "flops": 0.0,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "pytorch_train_step::41",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "track": "copy",
+          "depth": 1,
+          "start_ms": 4.6501,
+          "duration_ms": 0.03,
+          "exclusive_ms": 0.03,
+          "flops": 0.0,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "pytorch_train_step::42",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "track": "copy",
+          "depth": 1,
+          "start_ms": 4.7,
+          "duration_ms": 0.03,
+          "exclusive_ms": 0.03,
+          "flops": 0.0,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "pytorch_train_step::43",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "track": "copy",
+          "depth": 1,
+          "start_ms": 4.75,
+          "duration_ms": 0.03,
+          "exclusive_ms": 0.03,
+          "flops": 0.0,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d",
+          "children": []
+        },
+        {
+          "id": "pytorch_train_step::44",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "track": "copy",
+          "depth": 1,
+          "start_ms": 4.8,
+          "duration_ms": 0.03,
+          "exclusive_ms": 0.03,
+          "flops": 0.0,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d",
+          "children": []
+        }
+      ]
+    },
+    "tracks": [
+      {
+        "name": "annotation",
+        "event_count": 1,
+        "total_ms": 5.2,
+        "events": [
+          {
+            "id": "1",
+            "name": "train_step",
+            "category": "user_annotation",
+            "start_ms": 0.0,
+            "duration_ms": 5.2,
+            "bytes_moved": 0,
+            "copy_bytes": 0,
+            "copy_direction": null
+          }
+        ]
+      },
+      {
+        "name": "cc_0",
+        "event_count": 2,
+        "total_ms": 0.2,
+        "events": [
+          {
+            "id": "neuron-1",
+            "name": "WAIT_DMA",
+            "category": "copy",
+            "start_ms": 4.2,
+            "duration_ms": 0.1,
+            "bytes_moved": 0,
+            "copy_bytes": 0,
+            "copy_direction": "d2d"
+          },
+          {
+            "id": "neuron-2",
+            "name": "SIGNAL_SEMAPHORE",
+            "category": "cc_op",
+            "start_ms": 4.3,
+            "duration_ms": 0.1,
+            "bytes_moved": 0,
+            "copy_bytes": 0,
+            "copy_direction": null
+          }
+        ]
+      },
+      {
+        "name": "copy",
+        "event_count": 6,
+        "total_ms": 2.25,
+        "events": [
+          {
+            "id": "21",
+            "name": "Memcpy HtoD",
+            "category": "copy",
+            "start_ms": 1.6001,
+            "duration_ms": 2.1,
+            "bytes_moved": 8388608,
+            "copy_bytes": 8388608,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "40",
+            "name": "Memcpy HtoD",
+            "category": "copy",
+            "start_ms": 4.6001,
+            "duration_ms": 0.03,
+            "bytes_moved": 65536,
+            "copy_bytes": 65536,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "41",
+            "name": "Memcpy HtoD",
+            "category": "copy",
+            "start_ms": 4.6501,
+            "duration_ms": 0.03,
+            "bytes_moved": 65536,
+            "copy_bytes": 65536,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "42",
+            "name": "Memcpy HtoD",
+            "category": "copy",
+            "start_ms": 4.7,
+            "duration_ms": 0.03,
+            "bytes_moved": 65536,
+            "copy_bytes": 65536,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "43",
+            "name": "Memcpy HtoD",
+            "category": "copy",
+            "start_ms": 4.75,
+            "duration_ms": 0.03,
+            "bytes_moved": 65536,
+            "copy_bytes": 65536,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "44",
+            "name": "Memcpy HtoD",
+            "category": "copy",
+            "start_ms": 4.8,
+            "duration_ms": 0.03,
+            "bytes_moved": 65536,
+            "copy_bytes": 65536,
+            "copy_direction": "h2d"
+          }
+        ]
+      },
+      {
+        "name": "cpu",
+        "event_count": 3,
+        "total_ms": 4.1,
+        "events": [
+          {
+            "id": "10",
+            "name": "aten::linear",
+            "category": "gemm",
+            "start_ms": 0.0999,
+            "duration_ms": 1.2,
+            "bytes_moved": 6291456,
+            "copy_bytes": 0,
+            "copy_direction": null
+          },
+          {
+            "id": "20",
+            "name": "aten::copy_",
+            "category": "copy",
+            "start_ms": 1.5,
+            "duration_ms": 2.6,
+            "bytes_moved": 0,
+            "copy_bytes": 0,
+            "copy_direction": null
+          },
+          {
+            "id": "30",
+            "name": "aten::relu",
+            "category": "elementwise",
+            "start_ms": 4.2,
+            "duration_ms": 0.3,
+            "bytes_moved": 6291456,
+            "copy_bytes": 0,
+            "copy_direction": null
+          }
+        ]
+      },
+      {
+        "name": "dma_0",
+        "event_count": 8,
+        "total_ms": 5.15,
+        "events": [
+          {
+            "id": "1",
+            "name": "DMA_H2D",
+            "category": "copy",
+            "start_ms": 0.0999,
+            "duration_ms": 0.9,
+            "bytes_moved": 2097152,
+            "copy_bytes": 2097152,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "2",
+            "name": "DMA_H2D",
+            "category": "copy",
+            "start_ms": 1.0,
+            "duration_ms": 3.5,
+            "bytes_moved": 8388608,
+            "copy_bytes": 8388608,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "3",
+            "name": "DMA_D2H",
+            "category": "copy",
+            "start_ms": 4.5,
+            "duration_ms": 0.5,
+            "bytes_moved": 1048576,
+            "copy_bytes": 1048576,
+            "copy_direction": "d2h"
+          },
+          {
+            "id": "4",
+            "name": "DMA_H2D",
+            "category": "copy",
+            "start_ms": 5.0,
+            "duration_ms": 0.05,
+            "bytes_moved": 65536,
+            "copy_bytes": 65536,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "5",
+            "name": "DMA_H2D",
+            "category": "copy",
+            "start_ms": 5.2,
+            "duration_ms": 0.05,
+            "bytes_moved": 65536,
+            "copy_bytes": 65536,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "6",
+            "name": "DMA_H2D",
+            "category": "copy",
+            "start_ms": 5.3999,
+            "duration_ms": 0.05,
+            "bytes_moved": 65536,
+            "copy_bytes": 65536,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "7",
+            "name": "DMA_H2D",
+            "category": "copy",
+            "start_ms": 5.6001,
+            "duration_ms": 0.05,
+            "bytes_moved": 65536,
+            "copy_bytes": 65536,
+            "copy_direction": "h2d"
+          },
+          {
+            "id": "8",
+            "name": "DMA_H2D",
+            "category": "copy",
+            "start_ms": 5.8,
+            "duration_ms": 0.05,
+            "bytes_moved": 65536,
+            "copy_bytes": 65536,
+            "copy_direction": "h2d"
+          }
+        ]
+      },
+      {
+        "name": "engine_0",
+        "event_count": 2,
+        "total_ms": 2.6,
+        "events": [
+          {
+            "id": "1024",
+            "name": "MATMUL_F16",
+            "category": "instruction",
+            "start_ms": 0.0,
+            "duration_ms": 2.0,
+            "bytes_moved": 6291456,
+            "copy_bytes": 0,
+            "copy_direction": null
+          },
+          {
+            "id": "2048",
+            "name": "VECTOR_ADD",
+            "category": "instruction",
+            "start_ms": 3.2,
+            "duration_ms": 0.6,
+            "bytes_moved": 393216,
+            "copy_bytes": 0,
+            "copy_direction": null
+          }
+        ]
+      },
+      {
+        "name": "engine_1",
+        "event_count": 2,
+        "total_ms": 1.5,
+        "events": [
+          {
+            "id": "1536",
+            "name": "MATMUL_F16",
+            "category": "instruction",
+            "start_ms": 2.0,
+            "duration_ms": 1.2,
+            "bytes_moved": 3145728,
+            "copy_bytes": 0,
+            "copy_direction": null
+          },
+          {
+            "id": "2560",
+            "name": "RELU",
+            "category": "instruction",
+            "start_ms": 3.7998,
+            "duration_ms": 0.3,
+            "bytes_moved": 393216,
+            "copy_bytes": 0,
+            "copy_direction": null
+          }
+        ]
+      },
+      {
+        "name": "gpu_kernel",
+        "event_count": 2,
+        "total_ms": 1.08,
+        "events": [
+          {
+            "id": "12",
+            "name": "ampere_gemm_f16",
+            "category": "gemm",
+            "start_ms": 0.5,
+            "duration_ms": 0.9,
+            "bytes_moved": 6291456,
+            "copy_bytes": 0,
+            "copy_direction": null
+          },
+          {
+            "id": "31",
+            "name": "vectorized_relu",
+            "category": "elementwise",
+            "start_ms": 4.3,
+            "duration_ms": 0.18,
+            "bytes_moved": 6291456,
+            "copy_bytes": 0,
+            "copy_direction": null
+          }
+        ]
+      },
+      {
+        "name": "runtime",
+        "event_count": 1,
+        "total_ms": 0.08,
+        "events": [
+          {
+            "id": "11",
+            "name": "cudaLaunchKernel",
+            "category": "cuda_runtime",
+            "start_ms": 0.3,
+            "duration_ms": 0.08,
+            "bytes_moved": 0,
+            "copy_bytes": 0,
+            "copy_direction": null
+          }
+        ]
+      },
+      {
+        "name": "system",
+        "event_count": 1,
+        "total_ms": 6.0,
+        "events": [
+          {
+            "id": "neuron-15",
+            "name": "PROFILE_SUMMARY",
+            "category": "summary",
+            "start_ms": 0.0,
+            "duration_ms": 6.0,
+            "bytes_moved": 0,
+            "copy_bytes": 0,
+            "copy_direction": null
+          }
+        ]
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "name": "annotation",
+      "event_count": 1,
+      "total_ms": 5.2,
+      "events": [
+        {
+          "id": "1",
+          "name": "train_step",
+          "category": "user_annotation",
+          "start_ms": 0.0,
+          "duration_ms": 5.2,
+          "bytes_moved": 0,
+          "copy_bytes": 0,
+          "copy_direction": null
+        }
+      ]
+    },
+    {
+      "name": "cc_0",
+      "event_count": 2,
+      "total_ms": 0.2,
+      "events": [
+        {
+          "id": "neuron-1",
+          "name": "WAIT_DMA",
+          "category": "copy",
+          "start_ms": 4.2,
+          "duration_ms": 0.1,
+          "bytes_moved": 0,
+          "copy_bytes": 0,
+          "copy_direction": "d2d"
+        },
+        {
+          "id": "neuron-2",
+          "name": "SIGNAL_SEMAPHORE",
+          "category": "cc_op",
+          "start_ms": 4.3,
+          "duration_ms": 0.1,
+          "bytes_moved": 0,
+          "copy_bytes": 0,
+          "copy_direction": null
+        }
+      ]
+    },
+    {
+      "name": "copy",
+      "event_count": 6,
+      "total_ms": 2.25,
+      "events": [
+        {
+          "id": "21",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "start_ms": 1.6001,
+          "duration_ms": 2.1,
+          "bytes_moved": 8388608,
+          "copy_bytes": 8388608,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "40",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "start_ms": 4.6001,
+          "duration_ms": 0.03,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "41",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "start_ms": 4.6501,
+          "duration_ms": 0.03,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "42",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "start_ms": 4.7,
+          "duration_ms": 0.03,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "43",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "start_ms": 4.75,
+          "duration_ms": 0.03,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "44",
+          "name": "Memcpy HtoD",
+          "category": "copy",
+          "start_ms": 4.8,
+          "duration_ms": 0.03,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d"
+        }
+      ]
+    },
+    {
+      "name": "cpu",
+      "event_count": 3,
+      "total_ms": 4.1,
+      "events": [
+        {
+          "id": "10",
+          "name": "aten::linear",
+          "category": "gemm",
+          "start_ms": 0.0999,
+          "duration_ms": 1.2,
+          "bytes_moved": 6291456,
+          "copy_bytes": 0,
+          "copy_direction": null
+        },
+        {
+          "id": "20",
+          "name": "aten::copy_",
+          "category": "copy",
+          "start_ms": 1.5,
+          "duration_ms": 2.6,
+          "bytes_moved": 0,
+          "copy_bytes": 0,
+          "copy_direction": null
+        },
+        {
+          "id": "30",
+          "name": "aten::relu",
+          "category": "elementwise",
+          "start_ms": 4.2,
+          "duration_ms": 0.3,
+          "bytes_moved": 6291456,
+          "copy_bytes": 0,
+          "copy_direction": null
+        }
+      ]
+    },
+    {
+      "name": "dma_0",
+      "event_count": 8,
+      "total_ms": 5.15,
+      "events": [
+        {
+          "id": "1",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "start_ms": 0.0999,
+          "duration_ms": 0.9,
+          "bytes_moved": 2097152,
+          "copy_bytes": 2097152,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "2",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "start_ms": 1.0,
+          "duration_ms": 3.5,
+          "bytes_moved": 8388608,
+          "copy_bytes": 8388608,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "3",
+          "name": "DMA_D2H",
+          "category": "copy",
+          "start_ms": 4.5,
+          "duration_ms": 0.5,
+          "bytes_moved": 1048576,
+          "copy_bytes": 1048576,
+          "copy_direction": "d2h"
+        },
+        {
+          "id": "4",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "start_ms": 5.0,
+          "duration_ms": 0.05,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "5",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "start_ms": 5.2,
+          "duration_ms": 0.05,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "6",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "start_ms": 5.3999,
+          "duration_ms": 0.05,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "7",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "start_ms": 5.6001,
+          "duration_ms": 0.05,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d"
+        },
+        {
+          "id": "8",
+          "name": "DMA_H2D",
+          "category": "copy",
+          "start_ms": 5.8,
+          "duration_ms": 0.05,
+          "bytes_moved": 65536,
+          "copy_bytes": 65536,
+          "copy_direction": "h2d"
+        }
+      ]
+    },
+    {
+      "name": "engine_0",
+      "event_count": 2,
+      "total_ms": 2.6,
+      "events": [
+        {
+          "id": "1024",
+          "name": "MATMUL_F16",
+          "category": "instruction",
+          "start_ms": 0.0,
+          "duration_ms": 2.0,
+          "bytes_moved": 6291456,
+          "copy_bytes": 0,
+          "copy_direction": null
+        },
+        {
+          "id": "2048",
+          "name": "VECTOR_ADD",
+          "category": "instruction",
+          "start_ms": 3.2,
+          "duration_ms": 0.6,
+          "bytes_moved": 393216,
+          "copy_bytes": 0,
+          "copy_direction": null
+        }
+      ]
+    },
+    {
+      "name": "engine_1",
+      "event_count": 2,
+      "total_ms": 1.5,
+      "events": [
+        {
+          "id": "1536",
+          "name": "MATMUL_F16",
+          "category": "instruction",
+          "start_ms": 2.0,
+          "duration_ms": 1.2,
+          "bytes_moved": 3145728,
+          "copy_bytes": 0,
+          "copy_direction": null
+        },
+        {
+          "id": "2560",
+          "name": "RELU",
+          "category": "instruction",
+          "start_ms": 3.7998,
+          "duration_ms": 0.3,
+          "bytes_moved": 393216,
+          "copy_bytes": 0,
+          "copy_direction": null
+        }
+      ]
+    },
+    {
+      "name": "gpu_kernel",
+      "event_count": 2,
+      "total_ms": 1.08,
+      "events": [
+        {
+          "id": "12",
+          "name": "ampere_gemm_f16",
+          "category": "gemm",
+          "start_ms": 0.5,
+          "duration_ms": 0.9,
+          "bytes_moved": 6291456,
+          "copy_bytes": 0,
+          "copy_direction": null
+        },
+        {
+          "id": "31",
+          "name": "vectorized_relu",
+          "category": "elementwise",
+          "start_ms": 4.3,
+          "duration_ms": 0.18,
+          "bytes_moved": 6291456,
+          "copy_bytes": 0,
+          "copy_direction": null
+        }
+      ]
+    },
+    {
+      "name": "runtime",
+      "event_count": 1,
+      "total_ms": 0.08,
+      "events": [
+        {
+          "id": "11",
+          "name": "cudaLaunchKernel",
+          "category": "cuda_runtime",
+          "start_ms": 0.3,
+          "duration_ms": 0.08,
+          "bytes_moved": 0,
+          "copy_bytes": 0,
+          "copy_direction": null
+        }
+      ]
+    },
+    {
+      "name": "system",
+      "event_count": 1,
+      "total_ms": 6.0,
+      "events": [
+        {
+          "id": "neuron-15",
+          "name": "PROFILE_SUMMARY",
+          "category": "summary",
+          "start_ms": 0.0,
+          "duration_ms": 6.0,
+          "bytes_moved": 0,
+          "copy_bytes": 0,
+          "copy_direction": null
+        }
+      ]
     }
   ],
   "findings": [
     {
-      "kind": "latency_outlier",
-      "severity": "error",
-      "message": "event_name 'extract_step' has heavy-tail latency: p50=71.852ms p99=3624.121ms ratio=50.44 (n=750)",
-      "subject": "extract_step",
+      "kind": "low_copy_bandwidth",
+      "severity": "warning",
+      "message": "h2d achieved 2.83 GB/s across 13 copies",
+      "subject": "h2d",
       "details": {
-        "group_by": "event_name",
-        "group_key": "extract_step",
-        "event_count": 750,
-        "p50_ms": 71.852,
-        "p95_ms": 119.902,
-        "p99_ms": 3624.121,
-        "max_ms": 3973.58,
-        "p99_p50_ratio": 50.439
+        "bandwidth_gbs": 2.83,
+        "total_bytes": 19529728.0,
+        "total_ms": 6.9
       }
     },
     {
-      "kind": "error_hotspot",
-      "severity": "error",
-      "message": "Error code PIPELINE_ERROR occurred 65 time(s)",
-      "subject": "PIPELINE_ERROR",
+      "kind": "small_copies",
+      "severity": "warning",
+      "message": "10/13 h2d transfers are below 1 MB",
+      "subject": "h2d",
       "details": {
-        "error_code": "PIPELINE_ERROR",
-        "count": 65,
-        "first_seen": "2026-11-20 05:00:02.724-05",
-        "last_seen": "2026-11-20 05:00:59.783-05"
+        "small_copies": 10,
+        "copy_count": 13
+      }
+    },
+    {
+      "kind": "low_copy_bandwidth",
+      "severity": "warning",
+      "message": "d2h achieved 2.10 GB/s across 1 copies",
+      "subject": "d2h",
+      "details": {
+        "bandwidth_gbs": 2.097,
+        "total_bytes": 1048576.0,
+        "total_ms": 0.5
       }
     },
     {
       "kind": "small_files",
       "severity": "warning",
-      "message": "1/1 parquet files are below 8 MB (avg 0.08 MB).",
-      "subject": "benchmarks/demo_data/candidate",
+      "message": "2/2 parquet files are below 8 MB (avg 0.01 MB).",
+      "subject": "/tmp/pp_demo",
       "details": {
-        "file_count": 1,
-        "total_rows": 3000,
-        "total_bytes": 87937,
-        "total_mb": 0.084,
-        "avg_file_mb": 0.084,
-        "total_row_groups": 1,
-        "small_file_count": 1,
-        "tiny_row_group_count": 1,
+        "file_count": 2,
+        "total_rows": 28,
+        "total_bytes": 14457,
+        "total_mb": 0.014,
+        "avg_file_mb": 0.007,
+        "total_row_groups": 2,
+        "small_file_count": 2,
+        "tiny_row_group_count": 2,
         "large_row_group_count": 0,
         "small_file_threshold_mb": 8.0,
         "target_min_mb": 128.0,
         "files": [
           {
-            "path": "benchmarks/demo_data/candidate/events/run_id=run_candidate/event_date=2026-11-20/part-0000.parquet",
-            "size_bytes": 87937,
-            "size_mb": 0.084,
-            "rows": 3000,
+            "path": "/tmp/pp_demo/events/run_id=neuron_inference_step/event_date=2026-11-20/part-0000.parquet",
+            "size_bytes": 7181,
+            "size_mb": 0.007,
+            "rows": 15,
             "row_groups": 1,
             "row_group_size_mb": [
-              0.243
+              0.002
+            ],
+            "created_by": "parquet-cpp-arrow version 19.0.1",
+            "format_version": "2.6"
+          },
+          {
+            "path": "/tmp/pp_demo/events/run_id=pytorch_train_step/event_date=2026-11-20/part-0000.parquet",
+            "size_bytes": 7276,
+            "size_mb": 0.007,
+            "rows": 13,
+            "row_groups": 1,
+            "row_group_size_mb": [
+              0.002
             ],
             "created_by": "parquet-cpp-arrow version 19.0.1",
             "format_version": "2.6"
@@ -133,26 +1661,35 @@
     {
       "kind": "tiny_row_groups",
       "severity": "warning",
-      "message": "1 row group(s) are very small; this can hurt scan efficiency.",
-      "subject": "benchmarks/demo_data/candidate",
+      "message": "2 row group(s) are very small; this can hurt scan efficiency.",
+      "subject": "/tmp/pp_demo",
       "details": {
-        "tiny_row_group_count": 1,
-        "file_count": 1
+        "tiny_row_group_count": 2,
+        "file_count": 2
       }
     }
   ],
   "files": {
-    "file_count": 1,
-    "total_rows": 3000,
-    "total_size_mb": 0.0839,
+    "file_count": 2,
+    "total_rows": 28,
+    "total_size_mb": 0.0138,
     "codecs": [
       "ZSTD"
     ],
     "files": [
       {
-        "path": "benchmarks/demo_data/candidate/events/run_id=run_candidate/event_date=2026-11-20/part-0000.parquet",
-        "size_mb": 0.0839,
-        "rows": 3000,
+        "path": "/tmp/pp_demo/events/run_id=neuron_inference_step/event_date=2026-11-20/part-0000.parquet",
+        "size_mb": 0.0068,
+        "rows": 15,
+        "row_groups": 1,
+        "codecs": [
+          "ZSTD"
+        ]
+      },
+      {
+        "path": "/tmp/pp_demo/events/run_id=pytorch_train_step/event_date=2026-11-20/part-0000.parquet",
+        "size_mb": 0.0069,
+        "rows": 13,
         "row_groups": 1,
         "codecs": [
           "ZSTD"
@@ -160,134 +1697,5 @@
       }
     ]
   },
-  "diff": {
-    "baseline_path": "benchmarks/demo_data/baseline",
-    "candidate_path": "benchmarks/demo_data/candidate",
-    "has_regressions": true,
-    "regressions": [
-      {
-        "metric": "p99_ms",
-        "subject": "overall",
-        "baseline": 119.332,
-        "candidate": 2009.075,
-        "delta_pct": 1583.601,
-        "threshold_pct": 20.0,
-        "message": "p99_ms regressed from 119.332 to 2009.075 (+1583.60%)"
-      },
-      {
-        "metric": "error_count",
-        "subject": "overall",
-        "baseline": 22.0,
-        "candidate": 65.0,
-        "delta_pct": 195.455,
-        "threshold_pct": 0.0,
-        "message": "error_count increased from 22 to 65 (+195.46%)"
-      }
-    ],
-    "metrics": {
-      "baseline": {
-        "latency": {
-          "event_count": 3000,
-          "error_count": 22,
-          "p95_ms": 115.232,
-          "p99_ms": 119.332,
-          "runs": [
-            {
-              "run_id": "run_baseline",
-              "event_count": 3000,
-              "error_count": 22,
-              "p50_ms": 69.527,
-              "p95_ms": 115.232,
-              "p99_ms": 119.332,
-              "min_ts": "2026-11-20 05:00:00.001-05",
-              "max_ts": "2026-11-20 05:01:00.103784-05"
-            }
-          ]
-        },
-        "files": {
-          "file_count": 1,
-          "total_rows": 3000,
-          "total_bytes": 87679,
-          "total_mb": 0.084,
-          "avg_file_mb": 0.084,
-          "total_row_groups": 1,
-          "small_file_count": 1,
-          "tiny_row_group_count": 1,
-          "large_row_group_count": 0,
-          "small_file_threshold_mb": 8.0,
-          "target_min_mb": 128.0,
-          "files": [
-            {
-              "path": "benchmarks/demo_data/baseline/events/run_id=run_baseline/event_date=2026-11-20/part-0000.parquet",
-              "size_bytes": 87679,
-              "size_mb": 0.084,
-              "rows": 3000,
-              "row_groups": 1,
-              "row_group_size_mb": [
-                0.24
-              ],
-              "created_by": "parquet-cpp-arrow version 19.0.1",
-              "format_version": "2.6"
-            }
-          ]
-        }
-      },
-      "candidate": {
-        "latency": {
-          "event_count": 3000,
-          "error_count": 65,
-          "p95_ms": 115.583,
-          "p99_ms": 2009.075,
-          "runs": [
-            {
-              "run_id": "run_candidate",
-              "event_count": 3000,
-              "error_count": 65,
-              "p50_ms": 70.183,
-              "p95_ms": 115.583,
-              "p99_ms": 2009.075,
-              "min_ts": "2026-11-20 05:00:00-05",
-              "max_ts": "2026-11-20 05:01:01.91303-05"
-            }
-          ]
-        },
-        "files": {
-          "file_count": 1,
-          "total_rows": 3000,
-          "total_bytes": 87937,
-          "total_mb": 0.084,
-          "avg_file_mb": 0.084,
-          "total_row_groups": 1,
-          "small_file_count": 1,
-          "tiny_row_group_count": 1,
-          "large_row_group_count": 0,
-          "small_file_threshold_mb": 8.0,
-          "target_min_mb": 128.0,
-          "files": [
-            {
-              "path": "benchmarks/demo_data/candidate/events/run_id=run_candidate/event_date=2026-11-20/part-0000.parquet",
-              "size_bytes": 87937,
-              "size_mb": 0.084,
-              "rows": 3000,
-              "row_groups": 1,
-              "row_group_size_mb": [
-                0.243
-              ],
-              "created_by": "parquet-cpp-arrow version 19.0.1",
-              "format_version": "2.6"
-            }
-          ]
-        }
-      },
-      "thresholds": {
-        "p99_pct": 20.0,
-        "p95_pct": 20.0,
-        "error_count_pct": 0.0,
-        "total_rows_pct": -5.0,
-        "file_count_pct": 25.0,
-        "small_file_count_pct": 0.0,
-        "total_size_pct": 25.0
-      }
-    }
-  }
+  "diff": null
 }
