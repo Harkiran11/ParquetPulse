@@ -770,10 +770,10 @@ export function App() {
 
       <footer className="footer">
         <div>
-          Built by ParquetPulse. Export with <code>parquetpulse export-report &lt;dataset&gt; --out web/public/report.json</code>.
+          Export with <code>parquetpulse export-report &lt;dataset&gt; --out web/public/report.json</code>.
         </div>
         <div>
-          Static artifact. No backend. No lock-in.{summary.min_ts ? ` Window: ${String(summary.min_ts).slice(0, 19)}Z` : ""}
+          Static report. No backend.{summary.min_ts ? ` Window: ${String(summary.min_ts).slice(0, 19)}Z` : ""}
         </div>
       </footer>
     </div>

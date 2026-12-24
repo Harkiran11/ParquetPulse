@@ -2,14 +2,14 @@
 
 Local SQL and Parquet trace analyzer with a Trace to Roofline profiler and interactive flamegraph. Ingest PyTorch profiler exports or Neuron Explorer Parquet tables, classify operators as memory bound or compute bound, catch wasteful host to device copies, and publish a static React report with no backend.
 
-[![CI](https://github.com/Harkiran11/parquetpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/Harkiran11/parquetpulse/actions/workflows/ci.yml)
+[![CI](https://github.com/Harkiran11/ParquetPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/Harkiran11/ParquetPulse/actions/workflows/ci.yml)
 [![mypy](https://img.shields.io/badge/mypy-strict-2A6F9B?logo=python&logoColor=white)](https://mypy-lang.org/)
 [![ruff](https://img.shields.io/badge/ruff-linted-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1f7a5c.svg)](LICENSE)
 [![DuckDB](https://img.shields.io/badge/engine-DuckDB-FFF000?logo=duckdb&logoColor=black)](https://duckdb.org/)
 
-Live report: https://harkiran11.github.io/parquetpulse/
-Repository: https://github.com/Harkiran11/parquetpulse
+Live report: https://harkiran11.github.io/ParquetPulse/
+Repository: https://github.com/Harkiran11/ParquetPulse
 
 ## How it works
 

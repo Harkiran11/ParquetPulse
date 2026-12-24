@@ -42,4 +42,4 @@ parquetpulse export-report data/ --out web/public/report.json
 ## Artifacts
 
 - Sample report: `benchmarks/sample_report/report.json`
-- Live viewer: https://harkiran11.github.io/parquetpulse/
+- Live viewer: https://harkiran11.github.io/ParquetPulse/
