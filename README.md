@@ -8,8 +8,9 @@ Local SQL and Parquet trace analyzer with a Trace to Roofline profiler and inter
 [![License: MIT](https://img.shields.io/badge/License-MIT-1f7a5c.svg)](LICENSE)
 [![DuckDB](https://img.shields.io/badge/engine-DuckDB-FFF000?logo=duckdb&logoColor=black)](https://duckdb.org/)
 
-Live report: https://harkiran11.github.io/ParquetPulse/
-Repository: https://github.com/Harkiran11/ParquetPulse
+**[Live demo](https://harkiran11.github.io/ParquetPulse/)**
+
+![ParquetPulse trace report](docs/report-preview.jpg)
 
 ## How it works
 
