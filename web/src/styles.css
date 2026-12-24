@@ -183,7 +183,7 @@ tr:hover td { background: #fafcf9; }
   border: 1px solid rgba(255,255,255,0.5); cursor: pointer; padding: 0;
 }
 
-.roofline-wrap { max-height: 380px; overflow: auto; }
+.roofline-wrap { overflow-x: auto; }
 .sortable { cursor: pointer; white-space: nowrap; }
 .sortable:hover { color: var(--ink); }
 .bound {
